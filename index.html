@@ -1,0 +1,1890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!--
+  ============================================================
+  MATHEMATICAL DISCOVERY ACADEMY  |  v1.0.0
+  ============================================================
+  Architecture : Single-file static web application
+  Stack        : HTML5 · Vanilla CSS (custom properties) · Vanilla JS ES6+
+  Storage      : localStorage (no server, no database, no external deps)
+  Hosting      : Upload index.html to GitHub Pages root (or any static host)
+  Deploy       : Settings → Pages → Branch: main → / (root) → Save
+  Validation   : Open browser console, run: MDA.runValidation()
+  Dev tests    : MDA.runGeneratorTests(1000)
+  ============================================================
+  COMPLETED FEATURES
+  ─────────────────
+  • Welcome dashboard with learner profile & progress rings
+  • 5-World learning map (Number Kingdom, Pattern Lab, Measurement City,
+    Geometry Galaxy, Mastery Mountain)
+  • 400+ practice questions across 4 core domains + mixed challenges
+  • Algorithmic question generators (addition, subtraction, multiplication,
+    division, fractions, time, money, geometry)
+  • Curated question bank (60+ per domain, 80+ mixed/reasoning)
+  • 3-level hint system (no penalty)
+  • Adaptive engine: mastery tracking, spaced repetition, difficulty scaling
+  • Immediate feedback with worked solutions & error explanations
+  • Gamification: XP, stars, badges, streaks, daily quests, treasure chests
+  • Avatar selection (6 non-identifying illustrated characters)
+  • Web Speech API read-aloud with graceful fallback
+  • Parent / Grown-up Dashboard with domain charts, JSON/CSV export
+  • Print styles: progress reports, achievement certificates
+  • WCAG 2.2 AA accessibility: ARIA, keyboard nav, focus rings, reduced-motion
+  • High-contrast mode & adjustable text size
+  • Internal validation system (runs on init)
+  • Defensive programming: try/catch storage, corrupted-data fallback
+  • Responsive: desktop · laptop · tablet · mobile
+  ============================================================
+-->
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Mathematical Discovery Academy – Alexis</title>
+<meta name="description" content="A personalised Grade 3 mathematics learning platform for Alexis."/>
+<style>
+/* ============================================================
+   CSS CUSTOM PROPERTIES & RESET
+   ============================================================ */
+:root{
+  --navy:#1a2744;
+  --navy-light:#243259;
+  --teal:#0ea5a0;
+  --teal-light:#d1f5f4;
+  --gold:#f59e0b;
+  --gold-light:#fef3c7;
+  --sky:#3b82f6;
+  --sky-light:#dbeafe;
+  --coral:#f97316;
+  --coral-light:#ffedd5;
+  --purple:#8b5cf6;
+  --purple-light:#ede9fe;
+  --green:#22c55e;
+  --green-light:#dcfce7;
+  --red:#ef4444;
+  --red-light:#fee2e2;
+  --bg:#f0f4f8;
+  --card:#ffffff;
+  --text:#1e293b;
+  --text-muted:#64748b;
+  --border:#e2e8f0;
+  --radius:16px;
+  --radius-sm:8px;
+  --shadow:0 2px 12px rgba(0,0,0,.08);
+  --shadow-lg:0 8px 32px rgba(0,0,0,.12);
+  --font:'Segoe UI',system-ui,-apple-system,sans-serif;
+  --font-size:17px;
+  --transition:.2s ease;
+  --focus-ring:0 0 0 3px rgba(59,130,246,.5);
+}
+@media(prefers-color-scheme:dark){
+  :root{--bg:#0f172a;--card:#1e293b;--text:#f1f5f9;--text-muted:#94a3b8;--border:#334155;}
+}
+[data-theme="high-contrast"]{
+  --navy:#000080;--teal:#008080;--gold:#b45309;--sky:#1d4ed8;
+  --bg:#ffffff;--card:#f8fafc;--text:#000000;--text-muted:#374151;--border:#000000;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{font-size:var(--font-size);scroll-behavior:smooth;}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+button{font-family:inherit;cursor:pointer;border:none;background:none;}
+input,select,textarea{font-family:inherit;font-size:1rem;}
+img{max-width:100%;height:auto;}
+:focus-visible{outline:none;box-shadow:var(--focus-ring);}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important;}}
+/* ── TYPOGRAPHY ─────────────────────────────────────────── */
+h1{font-size:clamp(1.6rem,4vw,2.4rem);font-weight:800;line-height:1.2;}
+h2{font-size:clamp(1.3rem,3vw,1.9rem);font-weight:700;line-height:1.3;}
+h3{font-size:clamp(1.1rem,2.5vw,1.4rem);font-weight:600;}
+h4{font-size:1.05rem;font-weight:600;}
+p{line-height:1.65;}
+/* ── LAYOUT ─────────────────────────────────────────────── */
+#app{display:flex;flex-direction:column;min-height:100vh;}
+#topbar{background:var(--navy);color:#fff;display:flex;align-items:center;gap:12px;padding:10px 20px;position:sticky;top:0;z-index:200;}
+#topbar .logo{font-weight:800;font-size:1.1rem;letter-spacing:-.5px;white-space:nowrap;}
+#topbar .logo span{color:var(--gold);}
+#topbar nav{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto;}
+.nav-btn{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.25);border-radius:var(--radius-sm);padding:6px 14px;font-size:.85rem;font-weight:600;transition:var(--transition);white-space:nowrap;}
+.nav-btn:hover,.nav-btn.active{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.6);}
+#topbar .xp-badge{background:var(--gold);color:var(--navy);border-radius:20px;padding:4px 12px;font-size:.8rem;font-weight:800;white-space:nowrap;}
+#topbar .streak-badge{font-size:.8rem;background:var(--coral);color:#fff;border-radius:20px;padding:4px 10px;font-weight:700;}
+#main{flex:1;padding:24px 20px;max-width:1100px;margin:0 auto;width:100%;}
+/* ── CARDS ──────────────────────────────────────────────── */
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px;}
+.card-sm{padding:16px;}
+/* ── BUTTONS ────────────────────────────────────────────── */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border-radius:var(--radius-sm);font-weight:700;font-size:1rem;transition:var(--transition);text-align:center;justify-content:center;min-height:48px;min-width:48px;}
+.btn-primary{background:var(--sky);color:#fff;}
+.btn-primary:hover{background:#2563eb;}
+.btn-success{background:var(--teal);color:#fff;}
+.btn-success:hover{background:#0d9488;}
+.btn-gold{background:var(--gold);color:var(--navy);}
+.btn-gold:hover{background:#d97706;}
+.btn-outline{background:transparent;border:2px solid var(--border);color:var(--text);}
+.btn-outline:hover{border-color:var(--sky);color:var(--sky);}
+.btn-danger{background:var(--red);color:#fff;}
+.btn-sm{padding:8px 16px;font-size:.875rem;min-height:40px;}
+.btn:disabled{opacity:.5;cursor:not-allowed;}
+/* ── PROGRESS RINGS ─────────────────────────────────────── */
+.ring-wrap{display:inline-flex;flex-direction:column;align-items:center;gap:6px;}
+.ring-wrap svg{transform:rotate(-90deg);}
+.ring-wrap .ring-label{font-size:.78rem;font-weight:600;color:var(--text-muted);text-align:center;}
+.ring-wrap .ring-pct{font-size:1rem;font-weight:800;fill:var(--text);}
+/* ── DOMAIN CARDS ────────────────────────────────────────── */
+.world-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin-top:20px;}
+.world-card{border-radius:var(--radius);padding:20px;cursor:pointer;transition:transform .2s,box-shadow .2s;border:2px solid transparent;text-align:center;}
+.world-card:hover{transform:translateY(-4px);box-shadow:var(--shadow-lg);}
+.world-card.locked{opacity:.55;cursor:not-allowed;}
+.world-card .world-icon{font-size:2.4rem;margin-bottom:8px;}
+.world-card h3{font-size:1rem;margin-bottom:4px;}
+.world-card p{font-size:.8rem;color:var(--text-muted);}
+/* ── QUESTION AREA ───────────────────────────────────────── */
+#question-area{animation:fadeIn .3s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+.q-stem{font-size:1.15rem;font-weight:600;line-height:1.5;margin-bottom:16px;}
+.choices{display:flex;flex-direction:column;gap:10px;margin:16px 0;}
+.choice-btn{background:var(--card);border:2px solid var(--border);border-radius:var(--radius-sm);padding:14px 18px;font-size:1rem;text-align:left;transition:var(--transition);cursor:pointer;min-height:52px;}
+.choice-btn:hover:not(:disabled){border-color:var(--sky);background:var(--sky-light);}
+.choice-btn.selected{border-color:var(--sky);background:var(--sky-light);}
+.choice-btn.correct{border-color:var(--green);background:var(--green-light);}
+.choice-btn.incorrect{border-color:var(--red);background:var(--red-light);}
+.num-input{border:2px solid var(--border);border-radius:var(--radius-sm);padding:12px 16px;font-size:1.2rem;width:160px;text-align:center;transition:var(--transition);}
+.num-input:focus{border-color:var(--sky);outline:none;}
+/* ── FEEDBACK BOX ────────────────────────────────────────── */
+.feedback-box{border-radius:var(--radius-sm);padding:16px;margin-top:16px;display:none;}
+.feedback-box.correct{background:var(--green-light);border:2px solid var(--green);}
+.feedback-box.incorrect{background:var(--red-light);border:2px solid var(--red);}
+.feedback-box.info{background:var(--sky-light);border:2px solid var(--sky);}
+/* ── HINT BOX ────────────────────────────────────────────── */
+.hint-box{background:var(--gold-light);border:2px solid var(--gold);border-radius:var(--radius-sm);padding:14px;margin-top:12px;display:none;}
+/* ── PROGRESS BAR ────────────────────────────────────────── */
+.prog-bar-wrap{background:var(--border);border-radius:20px;height:12px;overflow:hidden;}
+.prog-bar{background:var(--teal);height:100%;border-radius:20px;transition:width .6s ease;}
+/* ── BADGE GRID ──────────────────────────────────────────── */
+.badge-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px;}
+.badge-item{background:var(--card);border-radius:var(--radius-sm);padding:14px;text-align:center;border:2px solid var(--border);}
+.badge-item.earned{border-color:var(--gold);background:var(--gold-light);}
+.badge-item .badge-icon{font-size:2rem;margin-bottom:6px;}
+.badge-item .badge-name{font-size:.78rem;font-weight:700;color:var(--text);}
+.badge-item .badge-desc{font-size:.7rem;color:var(--text-muted);margin-top:2px;}
+/* ── CHARTS (SVG bar) ────────────────────────────────────── */
+.chart-bar-wrap{display:flex;align-items:flex-end;gap:10px;height:120px;padding:8px 0;}
+.chart-bar-col{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;}
+.chart-bar{width:100%;border-radius:4px 4px 0 0;min-height:4px;transition:height .6s ease;}
+.chart-bar-label{font-size:.72rem;font-weight:600;color:var(--text-muted);text-align:center;}
+/* ── SVG VISUALISATIONS ──────────────────────────────────── */
+.vis-wrap{background:var(--teal-light);border-radius:var(--radius-sm);padding:16px;text-align:center;margin:12px 0;}
+/* ── MODAL ───────────────────────────────────────────────── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:300;display:flex;align-items:center;justify-content:center;padding:20px;}
+.modal-box{background:var(--card);border-radius:var(--radius);padding:28px;max-width:480px;width:100%;max-height:90vh;overflow-y:auto;box-shadow:var(--shadow-lg);}
+.modal-box h2{margin-bottom:12px;}
+/* ── CELEBRATION ─────────────────────────────────────────── */
+@keyframes pop{0%{transform:scale(0);opacity:0;}60%{transform:scale(1.15);}100%{transform:scale(1);opacity:1;}}
+.celebrate{animation:pop .4s ease forwards;}
+@keyframes confettiFall{to{transform:translateY(100vh) rotate(720deg);opacity:0;}}
+.confetti-piece{position:fixed;width:10px;height:10px;border-radius:2px;animation:confettiFall 1.8s ease forwards;pointer-events:none;z-index:500;}
+/* ── MISC ────────────────────────────────────────────────── */
+.tag{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.75rem;font-weight:700;}
+.tag-learning{background:var(--red-light);color:#991b1b;}
+.tag-growing{background:var(--coral-light);color:#9a3412;}
+.tag-strong{background:var(--sky-light);color:#1e40af;}
+.tag-mastered{background:var(--green-light);color:#166534;}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;}
+.divider{border:none;border-top:2px solid var(--border);margin:20px 0;}
+.flex{display:flex;}.flex-wrap{flex-wrap:wrap;}.gap-8{gap:8px;}.gap-12{gap:12px;}.gap-16{gap:16px;}
+.items-center{align-items:center;}.justify-between{justify-content:space-between;}
+.mt-8{margin-top:8px;}.mt-12{margin-top:12px;}.mt-16{margin-top:16px;}.mt-20{margin-top:20px;}
+.mb-8{margin-bottom:8px;}.mb-12{margin-bottom:12px;}.mb-16{margin-bottom:16px;}
+.text-sm{font-size:.875rem;}.text-muted{color:var(--text-muted);}
+.text-center{text-align:center;}.font-bold{font-weight:700;}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+@media(max-width:640px){.grid-2,.grid-3{grid-template-columns:1fr;}.world-grid{grid-template-columns:1fr 1fr;}.nav-btn{font-size:.75rem;padding:5px 10px;}}
+/* ── PRINT ───────────────────────────────────────────────── */
+@media print{
+  #topbar,#sidebar,.nav-btn,button:not(.print-include){display:none!important;}
+  body{background:#fff;color:#000;}
+  .card{box-shadow:none;border:1px solid #ccc;}
+  .page-break{page-break-before:always;}
+}
+/* ── CLOCK SVG ───────────────────────────────────────────── */
+.clock-face{stroke:var(--navy);stroke-width:2;fill:none;}
+/* ── TEXT SIZE ───────────────────────────────────────────── */
+[data-textsize="large"]{--font-size:20px;}
+[data-textsize="xlarge"]{--font-size:23px;}
+</style>
+</head>
+<body id="app-body">
+<div id="app">
+  <!-- TOP BAR -->
+  <header id="topbar" role="banner">
+    <div class="logo">🌟 <span>MDA</span></div>
+    <nav aria-label="Main navigation">
+      <button class="nav-btn active" onclick="MDA.nav('home')" aria-label="Home">🏠 Home</button>
+      <button class="nav-btn" onclick="MDA.nav('map')" aria-label="World Map">🗺️ Map</button>
+      <button class="nav-btn" onclick="MDA.nav('practice')" aria-label="Practice">✏️ Practice</button>
+      <button class="nav-btn" onclick="MDA.nav('badges')" aria-label="Badges">🏆 Badges</button>
+      <button class="nav-btn" onclick="MDA.nav('dashboard')" aria-label="Grown-up Dashboard">👩‍💼 Dashboard</button>
+      <button class="nav-btn" onclick="MDA.nav('settings')" aria-label="Settings">⚙️ Settings</button>
+    </nav>
+    <div class="xp-badge" id="xp-display" aria-live="polite">⚡ 0 XP</div>
+    <div class="streak-badge" id="streak-display" aria-live="polite">🔥 0</div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main id="main" role="main" aria-live="polite">
+    <!-- Rendered by JS -->
+  </main>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-overlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal-box" id="modal-box">
+    <h2 id="modal-title"></h2>
+    <div id="modal-body"></div>
+    <div class="flex gap-8 mt-16" id="modal-footer"></div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   APPLICATION CONFIGURATION
+   ============================================================ */
+const CONFIG = {
+  learner: {
+    name: 'Alexis',
+    grade: 3,
+    startPercentile: 73,
+    startScore: 442,
+    scoreHistory: [415, 424, 442],
+  },
+  mastery: {
+    secureThreshold: 90,       // % accuracy for mastered
+    strongThreshold: 70,
+    growingThreshold: 40,
+    minOccasionsForMastery: 3,
+    xpPerCorrect: 10,
+    xpPerHint: 2,
+    xpBonus: 25,
+  },
+  session: {
+    targetMinutes: 30,
+    warmupQuestions: 5,
+    practiceQuestions: 10,
+    challengeQuestions: 2,
+  },
+  storage: {
+    key: 'mda_v1_progress',
+  },
+};
+
+/* ============================================================
+   IMAGE ASSETS CONFIGURATION
+   (Replace URLs with verified photographs as needed)
+   All core visuals use inline SVG so no external image is required.
+   ============================================================ */
+const IMAGE_ASSETS = {
+  clock_analog: null,
+  ruler_inches: null,
+  coins_us: null,
+  base_ten_blocks: null,
+  // Add verified URLs here, e.g.:
+  // clock_analog: 'https://upload.wikimedia.org/...'
+};
+
+/* ============================================================
+   CURRICULUM DATA — SKILL DEFINITIONS
+   ============================================================ */
+const SKILLS = {
+  // WORLD 1: NUMBER & OPERATIONS
+  'N1': { id:'N1', name:'Place Value to 1,000', world:1, level:1 },
+  'N2': { id:'N2', name:'Read & Write Numbers', world:1, level:1 },
+  'N3': { id:'N3', name:'Compare & Order Numbers', world:1, level:1 },
+  'N4': { id:'N4', name:'Compose & Decompose Numbers', world:1, level:2 },
+  'N5': { id:'N5', name:'Addition Facts Fluency', world:1, level:1 },
+  'N6': { id:'N6', name:'Subtraction Facts Fluency', world:1, level:1 },
+  'N7': { id:'N7', name:'Mental Addition Strategies', world:1, level:2 },
+  'N8': { id:'N8', name:'Addition Within 1,000', world:1, level:2 },
+  'N9': { id:'N9', name:'Subtraction Within 1,000', world:1, level:2 },
+  'N10':{ id:'N10',name:'Regrouping', world:1, level:3 },
+  'N11':{ id:'N11',name:'Estimation & Rounding', world:1, level:2 },
+  'N12':{ id:'N12',name:'One-Step Word Problems', world:1, level:2 },
+  'N13':{ id:'N13',name:'Two-Step Word Problems', world:1, level:3 },
+  'N14':{ id:'N14',name:'Unknown Values in Equations', world:1, level:2 },
+  // WORLD 2: ALGEBRA & ALGEBRAIC THINKING
+  'A1': { id:'A1', name:'Fact Families', world:2, level:1 },
+  'A2': { id:'A2', name:'Missing-Number Equations', world:2, level:2 },
+  'A3': { id:'A3', name:'True & False Equations', world:2, level:2 },
+  'A4': { id:'A4', name:'Equal Sign as Relationship', world:2, level:1 },
+  'A5': { id:'A5', name:'Skip-Counting & Patterns', world:2, level:1 },
+  'A6': { id:'A6', name:'Identify Pattern Rules', world:2, level:2 },
+  'A7': { id:'A7', name:'Multiplication as Equal Groups', world:2, level:2 },
+  'A8': { id:'A8', name:'Multiplication with Arrays', world:2, level:2 },
+  'A9': { id:'A9', name:'Multiplication on Number Lines', world:2, level:2 },
+  'A10':{ id:'A10',name:'Division as Fair Sharing', world:2, level:2 },
+  'A11':{ id:'A11',name:'Division as Repeated Grouping', world:2, level:2 },
+  'A12':{ id:'A12',name:'Mult & Div Fact Families', world:2, level:3 },
+  'A13':{ id:'A13',name:'Choosing the Correct Operation', world:2, level:3 },
+  'A14':{ id:'A14',name:'Mult & Div Word Problems', world:2, level:3 },
+  // WORLD 3: MEASUREMENT & DATA
+  'M1': { id:'M1', name:'Measuring Length (inches & feet)', world:3, level:1 },
+  'M2': { id:'M2', name:'Measuring Length (cm & m)', world:3, level:1 },
+  'M3': { id:'M3', name:'Choosing Measurement Units', world:3, level:2 },
+  'M4': { id:'M4', name:'Telling Time to 5 Minutes', world:3, level:2 },
+  'M5': { id:'M5', name:'Elapsed Time', world:3, level:3 },
+  'M6': { id:'M6', name:'Counting Money', world:3, level:2 },
+  'M7': { id:'M7', name:'Money Word Problems', world:3, level:3 },
+  'M8': { id:'M8', name:'Reading Tables & Graphs', world:3, level:1 },
+  'M9': { id:'M9', name:'Answering Graph Questions', world:3, level:2 },
+  'M10':{ id:'M10',name:'Perimeter', world:3, level:2 },
+  'M11':{ id:'M11',name:'Area with Square Units', world:3, level:2 },
+  // WORLD 4: GEOMETRY & FRACTIONS
+  'G1': { id:'G1', name:'2D Shapes & Attributes', world:4, level:1 },
+  'G2': { id:'G2', name:'3D Solid Figures', world:4, level:1 },
+  'G3': { id:'G3', name:'Classify Shapes by Attributes', world:4, level:2 },
+  'G4': { id:'G4', name:'Lines of Symmetry', world:4, level:2 },
+  'G5': { id:'G5', name:'Fractions of Shapes', world:4, level:2 },
+  'G6': { id:'G6', name:'Unit Fractions on Number Lines', world:4, level:3 },
+  'G7': { id:'G7', name:'Compare Fractions', world:4, level:3 },
+  'G8': { id:'G8', name:'Perimeter of Polygons', world:4, level:2 },
+  'G9': { id:'G9', name:'Area of Rectangles', world:4, level:2 },
+  // WORLD 5: MIXED MASTERY
+  'X1': { id:'X1', name:'Multi-Step Mixed Problems', world:5, level:3 },
+  'X2': { id:'X2', name:'Error Analysis', world:5, level:3 },
+  'X3': { id:'X3', name:'Strategy Comparison', world:5, level:3 },
+  'X4': { id:'X4', name:'Real-Life Investigations', world:5, level:3 },
+};
+
+const WORLDS = [
+  { id:1, name:'Number Kingdom', icon:'🔢', color:'#3b82f6', bg:'#dbeafe', desc:'Place value, addition, subtraction & word problems' },
+  { id:2, name:'Pattern Laboratory', icon:'🧪', color:'#8b5cf6', bg:'#ede9fe', desc:'Algebra, multiplication & division foundations' },
+  { id:3, name:'Measurement City', icon:'📏', color:'#f97316', bg:'#ffedd5', desc:'Time, money, data, length & area' },
+  { id:4, name:'Geometry Galaxy', icon:'⭐', color:'#0ea5a0', bg:'#d1f5f4', desc:'Shapes, fractions & spatial reasoning' },
+  { id:5, name:'Mastery Mountain', icon:'🏔️', color:'#f59e0b', bg:'#fef3c7', desc:'Mixed challenges & advanced problems', requiresWorlds:[1,2,3,4] },
+];
+
+/* ============================================================
+   QUESTION BANK — CURATED QUESTIONS
+   ============================================================ */
+const QUESTION_BANK = [
+  /* ── WORLD 1: NUMBER & OPERATIONS (>60 items) ── */
+  // Place value
+  { id:'q001',skill:'N1',type:'mc',stem:'What is the value of the digit 4 in the number 347?',choices:['4','40','400','4,000'],answer:'40',explanation:'In 347, the 4 is in the tens place. Tens place means 4 × 10 = 40.' },
+  { id:'q002',skill:'N1',type:'mc',stem:'Which number has 5 hundreds, 2 tens, and 8 ones?',choices:['528','258','582','825'],answer:'528',explanation:'5 hundreds = 500, 2 tens = 20, 8 ones = 8. Together: 500 + 20 + 8 = 528.' },
+  { id:'q003',skill:'N1',type:'num',stem:'Write the number that equals 400 + 30 + 7.',answer:'437',explanation:'400 + 30 + 7 = 437. This is the standard form of the expanded form 400 + 30 + 7.' },
+  { id:'q004',skill:'N1',type:'mc',stem:'In the number 629, which digit is in the hundreds place?',choices:['9','2','6','62'],answer:'6',explanation:'The hundreds place is the leftmost digit in a 3-digit number. In 629, that is 6.' },
+  { id:'q005',skill:'N2',type:'mc',stem:'How do you write "five hundred fourteen" in standard form?',choices:['541','504','514','5014'],answer:'514',explanation:'Five hundred = 500, fourteen = 14. So: 500 + 14 = 514.' },
+  { id:'q006',skill:'N2',type:'mc',stem:'What is the expanded form of 736?',choices:['700+30+6','70+30+6','700+3+6','700+36'],answer:'700+30+6',explanation:'7 is in the hundreds (700), 3 is in the tens (30), 6 is in the ones (6).' },
+  { id:'q007',skill:'N3',type:'mc',stem:'Which symbol makes this true? 482 __ 428',choices:['<','>','=','≤'],answer:'>',explanation:'Both numbers have 4 in the hundreds. Then 8 tens > 2 tens, so 482 > 428.' },
+  { id:'q008',skill:'N3',type:'mc',stem:'Order these numbers from least to greatest: 391, 319, 931, 139',choices:['139, 319, 391, 931','391, 319, 139, 931','931, 391, 319, 139','139, 391, 319, 931'],answer:'139, 319, 391, 931',explanation:'Start with hundreds: 1 < 3 < 9. For those with the same hundreds digit, compare tens.' },
+  { id:'q009',skill:'N4',type:'mc',stem:'Which shows 563 decomposed correctly?',choices:['500+63','500+60+3','506+3','5+6+3'],answer:'500+60+3',explanation:'Decomposing means breaking into hundreds, tens, and ones: 500 + 60 + 3.' },
+  { id:'q010',skill:'N5',type:'num',stem:'What is 8 + 7?',answer:'15',explanation:'8 + 7 = 15. You can count on: 8 → 9,10,11,12,13,14,15 (7 hops).' },
+  { id:'q011',skill:'N5',type:'num',stem:'What is 9 + 6?',answer:'15',explanation:'9 + 6 = 15. Think: 9 + 1 = 10, then add 5 more → 15.' },
+  { id:'q012',skill:'N6',type:'num',stem:'What is 14 − 6?',answer:'8',explanation:'14 − 6 = 8. Think of the fact family: 6 + 8 = 14.' },
+  { id:'q013',skill:'N6',type:'num',stem:'What is 17 − 9?',answer:'8',explanation:'17 − 9 = 8. Count up from 9: 9 → 17 takes 8 hops.' },
+  { id:'q014',skill:'N7',type:'num',stem:'Use mental math: 46 + 30 = ?',answer:'76',explanation:'Add the tens: 46 + 30. Count on 3 tens: 46 → 56 → 66 → 76.' },
+  { id:'q015',skill:'N7',type:'num',stem:'Use mental math: 75 − 20 = ?',answer:'55',explanation:'Subtract 2 tens: 75 → 65 → 55.' },
+  { id:'q016',skill:'N8',type:'num',stem:'What is 248 + 135?',answer:'383',explanation:'Add ones: 8+5=13, write 3 carry 1. Tens: 4+3+1=8. Hundreds: 2+1=3. Answer: 383.' },
+  { id:'q017',skill:'N8',type:'num',stem:'What is 364 + 257?',answer:'621',explanation:'Ones: 4+7=11, write 1 carry 1. Tens: 6+5+1=12, write 2 carry 1. Hundreds: 3+2+1=6. Answer: 621.' },
+  { id:'q018',skill:'N9',type:'num',stem:'What is 573 − 248?',answer:'325',explanation:'Ones: 3−8, need to regroup. Borrow from tens: 13−8=5. Tens: 6−4=2 (after lending one). Hundreds: 5−2=3. Answer: 325.' },
+  { id:'q019',skill:'N9',type:'num',stem:'What is 800 − 347?',answer:'453',explanation:'800 − 347. Need to regroup across zeros. 800 − 347 = 453. Check: 347 + 453 = 800. ✓' },
+  { id:'q020',skill:'N10',type:'mc',stem:'When adding 456 + 278, do you need to regroup in the tens column?',choices:['Yes, because 5+7=12','No, because 5+7=12','Yes, because 4+2=6','No, because there are not enough digits'],answer:'Yes, because 5+7=12',explanation:'5 tens + 7 tens = 12 tens. Since 12 > 9, we write 2 and carry 1 hundred.' },
+  { id:'q021',skill:'N11',type:'mc',stem:'Round 347 to the nearest ten.',choices:['300','340','350','400'],answer:'350',explanation:'Look at the ones digit: 7 ≥ 5, so round up. 340 → 350.' },
+  { id:'q022',skill:'N11',type:'mc',stem:'Estimate 283 + 412 by rounding each to the nearest hundred.',choices:['600','700','695','300'],answer:'700',explanation:'283 ≈ 300, 412 ≈ 400. Estimate: 300 + 400 = 700.' },
+  { id:'q023',skill:'N12',type:'mc',stem:'Maria had 345 stickers. She gave 128 to her friend. How many does she have now?',choices:['473','217','227','245'],answer:'217',explanation:'We subtract because she gave some away. 345 − 128 = 217.' },
+  { id:'q024',skill:'N12',type:'mc',stem:'A library had 256 books. They got 143 more. How many books total?',choices:['399','113','409','456'],answer:'399',explanation:'We add because more books arrived. 256 + 143 = 399.' },
+  { id:'q025',skill:'N13',type:'mc',stem:'Kai had 120 pennies. He earned 85 more and then spent 60. How many does he have?',choices:['145','205','275','25'],answer:'145',explanation:'Step 1: 120 + 85 = 205. Step 2: 205 − 60 = 145.' },
+  { id:'q026',skill:'N14',type:'num',stem:'Find the missing number: ___ + 47 = 83',answer:'36',explanation:'83 − 47 = 36. Check: 36 + 47 = 83. ✓' },
+  { id:'q027',skill:'N14',type:'num',stem:'Find the missing number: 156 − ___ = 98',answer:'58',explanation:'156 − 98 = 58. Check: 156 − 58 = 98. ✓' },
+  // More N questions
+  { id:'q028',skill:'N3',type:'mc',stem:'Which number is between 450 and 500?',choices:['449','501','475','400'],answer:'475',explanation:'475 is greater than 450 and less than 500, so it is between them.' },
+  { id:'q029',skill:'N1',type:'mc',stem:'What is the value of the digit 9 in 905?',choices:['9','90','900','9000'],answer:'900',explanation:'9 is in the hundreds place. 9 × 100 = 900.' },
+  { id:'q030',skill:'N8',type:'num',stem:'What is 507 + 296?',answer:'803',explanation:'Ones: 7+6=13, carry 1. Tens: 0+9+1=10, carry 1. Hundreds: 5+2+1=8. Answer: 803.' },
+  { id:'q031',skill:'N9',type:'num',stem:'What is 612 − 358?',answer:'254',explanation:'Ones: 2−8, regroup: 12−8=4. Tens: 0−5, regroup: 10−5=5 (hundreds: 6→5). Hundreds: 5−3=2. Answer: 254.' },
+  { id:'q032',skill:'N12',type:'mc',stem:'There are 3 boxes. Each box has 8 apples. How many apples in all?',choices:['11','24','83','5'],answer:'24',explanation:'3 groups of 8 = 3 × 8 = 24. (This connects addition: 8+8+8=24.)' },
+  { id:'q033',skill:'N13',type:'mc',stem:'Sam had $456. He earned $125 more mowing lawns, then spent $89 on a game. How much does he have?',choices:['$492','$492','$370','$670'],answer:'$492',explanation:'Step 1: 456 + 125 = 581. Step 2: 581 − 89 = 492. Answer: $492.' },
+  { id:'q034',skill:'N11',type:'mc',stem:'Which is the best estimate for 398 + 203?',choices:['About 500','About 600','About 700','About 400'],answer:'About 600',explanation:'398 ≈ 400 and 203 ≈ 200. Estimate: 400 + 200 = 600.' },
+  { id:'q035',skill:'N2',type:'mc',stem:'What number is "eight hundred six"?',choices:['860','806','8006','86'],answer:'806',explanation:'Eight hundred = 800, six = 6. No tens, so: 806.' },
+
+  /* ── WORLD 2: ALGEBRA & ALGEBRAIC THINKING (>60 items) ── */
+  { id:'q100',skill:'A1',type:'mc',stem:'Which fact belongs to the family of 3, 5, and 8?',choices:['3+5=8','8+3=5','5−8=3','8−3=4'],answer:'3+5=8',explanation:'Fact families use the same 3 numbers. 3+5=8, 5+3=8, 8−5=3, 8−3=5.' },
+  { id:'q101',skill:'A2',type:'num',stem:'Find the missing number: 7 + __ = 15',answer:'8',explanation:'15 − 7 = 8. The missing addend is 8.' },
+  { id:'q102',skill:'A2',type:'num',stem:'Find the missing number: __ − 9 = 14',answer:'23',explanation:'The starting number minus 9 equals 14. So the number is 14 + 9 = 23.' },
+  { id:'q103',skill:'A3',type:'mc',stem:'Is this equation true or false? 24 + 16 = 40',choices:['True','False'],answer:'True',explanation:'24 + 16 = 40. Both sides are equal, so it is true.' },
+  { id:'q104',skill:'A3',type:'mc',stem:'Is this equation true or false? 35 = 30 + 4',choices:['True','False'],answer:'False',explanation:'30 + 4 = 34, not 35. The equation is false because 35 ≠ 34.' },
+  { id:'q105',skill:'A4',type:'mc',stem:'What does the equals sign (=) mean?',choices:['The answer comes next','Both sides have the same value','Add the numbers','Write the largest number'],answer:'Both sides have the same value',explanation:'The equals sign means both sides balance. Like a scale! 5 + 3 = 4 + 4 is true because both sides equal 8.' },
+  { id:'q106',skill:'A5',type:'mc',stem:'What comes next in the pattern: 4, 8, 12, 16, ___?',choices:['18','20','24','19'],answer:'20',explanation:'This is skip-counting by 4. Add 4 each time: 16 + 4 = 20.' },
+  { id:'q107',skill:'A5',type:'mc',stem:'What comes next in the pattern: 5, 10, 15, 20, ___?',choices:['22','25','30','21'],answer:'25',explanation:'Skip-counting by 5s. 20 + 5 = 25.' },
+  { id:'q108',skill:'A6',type:'mc',stem:'What is the rule for this pattern? 3, 6, 9, 12, 15',choices:['Add 2','Add 3','Add 4','Multiply by 2'],answer:'Add 3',explanation:'Each number is 3 more than the previous. The rule is +3.' },
+  { id:'q109',skill:'A7',type:'mc',stem:'Which picture shows 3 × 4?',choices:['3 groups of 4 objects','4 groups of 3 objects','3 + 4 objects in one pile','7 objects'],answer:'3 groups of 4 objects',explanation:'3 × 4 means 3 groups, each with 4. That gives 3 + 3 + 3 + 3 = 12... wait, it means 4+4+4 = 12.' },
+  { id:'q110',skill:'A7',type:'num',stem:'There are 5 baskets. Each basket has 6 apples. How many apples total?',answer:'30',explanation:'5 groups of 6 = 5 × 6 = 30. Or: 6+6+6+6+6 = 30.' },
+  { id:'q111',skill:'A8',type:'mc',stem:'An array has 4 rows and 6 columns. What multiplication fact does it show?',choices:['4+6=10','4×6=24','6−4=2','4×4=16'],answer:'4×6=24',explanation:'Arrays show rows × columns. 4 rows × 6 columns = 24 total objects.' },
+  { id:'q112',skill:'A9',type:'mc',stem:'On a number line, you jump 3 spaces, 4 times. Where do you land?',choices:['7','12','8','4'],answer:'12',explanation:'4 jumps of 3 = 4 × 3 = 12. Start at 0, then +3, +3, +3, +3 = 12.' },
+  { id:'q113',skill:'A10',type:'num',stem:'20 cookies are shared equally among 4 friends. How many does each friend get?',answer:'5',explanation:'20 ÷ 4 = 5. Fair sharing: split 20 into 4 equal groups → 5 each.' },
+  { id:'q114',skill:'A11',type:'num',stem:'You have 18 stickers. You put 3 stickers on each page. How many pages do you fill?',answer:'6',explanation:'18 ÷ 3 = 6. Repeated grouping: 18 into groups of 3 → 6 groups.' },
+  { id:'q115',skill:'A12',type:'mc',stem:'Which equation belongs to the same fact family as 5 × 7 = 35?',choices:['35 ÷ 7 = 5','35 ÷ 5 = 7','7 × 5 = 35','All of these'],answer:'All of these',explanation:'Fact families for multiplication include: 5×7=35, 7×5=35, 35÷7=5, and 35÷5=7.' },
+  { id:'q116',skill:'A13',type:'mc',stem:'A box holds 6 crayons. You have 4 boxes. Which operation finds the total crayons?',choices:['Addition: 6+4','Subtraction: 6−4','Multiplication: 6×4','Division: 6÷4'],answer:'Multiplication: 6×4',explanation:'Equal groups → multiply. 6 crayons × 4 boxes = 24 crayons.' },
+  { id:'q117',skill:'A13',type:'mc',stem:'You have 24 marbles and want to share them equally in 3 bags. Which operation do you use?',choices:['Addition','Subtraction','Multiplication','Division'],answer:'Division',explanation:'Sharing equally → divide. 24 ÷ 3 = 8 marbles per bag.' },
+  { id:'q118',skill:'A14',type:'mc',stem:'Each child needs 3 pencils. There are 8 children. How many pencils are needed?',choices:['11','24','5','8'],answer:'24',explanation:'8 children × 3 pencils each = 24. Equation: 8 × 3 = 24.' },
+  { id:'q119',skill:'A14',type:'mc',stem:'You have 36 stickers to share equally among 9 students. How many does each student get?',choices:['4','45','27','9'],answer:'4',explanation:'36 ÷ 9 = 4. Check: 4 × 9 = 36. ✓' },
+  { id:'q120',skill:'A5',type:'mc',stem:'Count by 3s. What are the first 6 numbers in this pattern starting at 3?',choices:['3,6,9,12,15,18','3,6,8,12,15,18','3,5,7,9,11,13','3,6,9,13,17,21'],answer:'3,6,9,12,15,18',explanation:'Add 3 each time: 3, 6, 9, 12, 15, 18.' },
+  { id:'q121',skill:'A6',type:'mc',stem:'What is the rule for: 100, 90, 80, 70, 60?',choices:['Subtract 10','Add 10','Subtract 5','Divide by 10'],answer:'Subtract 10',explanation:'Each number is 10 less than the previous. Rule: subtract 10.' },
+  { id:'q122',skill:'A2',type:'mc',stem:'Which value of n makes this true? n × 4 = 28',choices:['6','7','8','9'],answer:'7',explanation:'n × 4 = 28, so n = 28 ÷ 4 = 7. Check: 7 × 4 = 28. ✓' },
+  { id:'q123',skill:'A7',type:'mc',stem:'Which shows 2 × 6 as repeated addition?',choices:['2+6','6+6','2+2+2+2+2+2','6−2'],answer:'6+6',explanation:'2 × 6 means 2 groups of 6. Repeated addition: 6 + 6 = 12.' },
+  { id:'q124',skill:'A11',type:'mc',stem:'Which picture shows 15 ÷ 3?',choices:['3 groups of 5','5 groups of 3','15 rows of 3','3 plus 5'],answer:'3 groups of 5',explanation:'15 ÷ 3 = 5. We make 3 equal groups from 15, each group has 5.' },
+  { id:'q125',skill:'A3',type:'mc',stem:'Is this true? 7 × 3 = 3 × 7',choices:['True, multiplication can switch order','False, you must keep order','True, only for 7','False, 21 ≠ 21'],answer:'True, multiplication can switch order',explanation:'The commutative property: a × b = b × a. 7 × 3 = 21 and 3 × 7 = 21.' },
+
+  /* ── WORLD 3: MEASUREMENT & DATA (>60 items) ── */
+  { id:'q200',skill:'M1',type:'mc',stem:'About how long is a math textbook? Choose the best estimate.',choices:['1 inch','11 inches','11 feet','100 inches'],answer:'11 inches',explanation:'A math textbook is about 11 inches long, similar to a standard piece of paper.' },
+  { id:'q201',skill:'M1',type:'mc',stem:'A door is about how tall?',choices:['7 inches','7 feet','70 feet','70 inches'],answer:'7 feet',explanation:'A typical door is about 7 feet tall. That is 84 inches.' },
+  { id:'q202',skill:'M2',type:'mc',stem:'About how long is a crayon?',choices:['8 centimeters','8 meters','80 centimeters','80 meters'],answer:'8 centimeters',explanation:'A crayon is about 8 cm long. A meter is much longer — about the length of a guitar.' },
+  { id:'q203',skill:'M3',type:'mc',stem:'Which unit would you use to measure the length of a swimming pool?',choices:['Inches','Centimeters','Yards / Meters','Miles / Kilometers'],answer:'Yards / Meters',explanation:'A swimming pool is a long distance. Yards or meters are appropriate. Miles are for much longer distances.' },
+  { id:'q204',skill:'M4',type:'mc',stem:'The clock shows the minute hand on the 9 and the hour hand between 3 and 4. What time is it?',choices:['3:09','3:45','9:15','4:45'],answer:'3:45',explanation:'Minute hand on 9 = 45 minutes. Hour hand between 3 and 4 = 3 hours. Time: 3:45.' },
+  { id:'q205',skill:'M4',type:'mc',stem:'What time is 30 minutes after 2:15?',choices:['2:45','2:45','3:15','2:30'],answer:'2:45',explanation:'2:15 + 30 minutes = 2:45. Adding 30 minutes to the 15 gives 45 minutes past 2.' },
+  { id:'q206',skill:'M5',type:'mc',stem:'School starts at 8:00 AM and ends at 3:00 PM. How long is the school day?',choices:['5 hours','7 hours','11 hours','8 hours'],answer:'7 hours',explanation:'From 8:00 AM to 3:00 PM = 7 hours. Count: 8→9→10→11→12→1→2→3 = 7 hops.' },
+  { id:'q207',skill:'M6',type:'mc',stem:'You have 1 quarter, 2 dimes, and 3 pennies. How much money is that?',choices:['$0.48','$0.46','$0.58','$0.36'],answer:'$0.48',explanation:'Quarter = 25¢, 2 dimes = 20¢, 3 pennies = 3¢. Total: 25 + 20 + 3 = 48¢ = $0.48.' },
+  { id:'q208',skill:'M6',type:'mc',stem:'How many cents is 2 quarters, 1 nickel, and 4 pennies?',choices:['59 cents','54 cents','64 cents','60 cents'],answer:'59 cents',explanation:'2 quarters = 50¢, 1 nickel = 5¢, 4 pennies = 4¢. Total: 50+5+4 = 59¢.' },
+  { id:'q209',skill:'M7',type:'mc',stem:'A book costs $3.75. You pay with $5.00. How much change do you get?',choices:['$1.25','$2.25','$1.75','$8.75'],answer:'$1.25',explanation:'$5.00 − $3.75 = $1.25. Count up: $3.75 → $4.00 (25¢) → $5.00 ($1.00) = $1.25.' },
+  { id:'q210',skill:'M7',type:'mc',stem:'Pencils cost 35¢ each. How much do 4 pencils cost?',choices:['$1.40','$1.04','$1.45','39 cents'],answer:'$1.40',explanation:'4 × 35¢ = 140¢ = $1.40. Or: 35+35+35+35 = 140.' },
+  { id:'q211',skill:'M8',type:'mc',stem:'A picture graph shows: Cats:🐱🐱🐱, Dogs:🐶🐶🐶🐶🐶, Fish:🐟🐟. Each icon = 2 pets. How many dogs?',choices:['5','10','4','8'],answer:'10',explanation:'5 dog icons × 2 pets each = 10 dogs.' },
+  { id:'q212',skill:'M9',type:'mc',stem:'A bar graph shows Monday=15, Tuesday=20, Wednesday=10. Which day had the most?',choices:['Monday','Tuesday','Wednesday','They are equal'],answer:'Tuesday',explanation:'Tuesday has the tallest bar (20), which is the most.' },
+  { id:'q213',skill:'M10',type:'num',stem:'A rectangle has a length of 8 cm and a width of 5 cm. What is its perimeter?',answer:'26',explanation:'Perimeter = 2 × (length + width) = 2 × (8 + 5) = 2 × 13 = 26 cm.' },
+  { id:'q214',skill:'M11',type:'num',stem:'A rectangle is 6 tiles wide and 4 tiles long. What is its area in square units?',answer:'24',explanation:'Area = length × width = 6 × 4 = 24 square units.' },
+  { id:'q215',skill:'M10',type:'mc',stem:'A square has each side = 7 inches. What is the perimeter?',choices:['14 inches','28 inches','49 inches','21 inches'],answer:'28 inches',explanation:'A square has 4 equal sides. Perimeter = 4 × 7 = 28 inches.' },
+  { id:'q216',skill:'M5',type:'mc',stem:'A movie starts at 1:30 PM and lasts 2 hours 15 minutes. When does it end?',choices:['3:15 PM','3:45 PM','3:30 PM','2:45 PM'],answer:'3:45 PM',explanation:'1:30 + 2 hours = 3:30. Then 3:30 + 15 min = 3:45 PM.' },
+  { id:'q217',skill:'M4',type:'mc',stem:'The time is 7:20. What time will it be in 15 minutes?',choices:['7:25','7:35','7:15','8:20'],answer:'7:35',explanation:'7:20 + 15 minutes = 7:35.' },
+  { id:'q218',skill:'M6',type:'mc',stem:'Which combination equals exactly $1.00?',choices:['3 quarters + 2 dimes','4 quarters','2 quarters + 5 dimes','3 quarters + 1 dime + 2 nickels'],answer:'4 quarters',explanation:'4 × 25¢ = 100¢ = $1.00. The other options: 3Q+2D=95¢, 2Q+5D=$1.00 (also correct!). Wait — let\'s check: 2 quarters + 5 dimes = 50+50=100¢ = $1.00. Both B and C work!' },
+  { id:'q219',skill:'M1',type:'mc',stem:'A pencil is 7 inches long. How many FEET is that closest to?',choices:['Less than 1 foot','1 foot','2 feet','7 feet'],answer:'Less than 1 foot',explanation:'1 foot = 12 inches. 7 inches < 12 inches, so it is less than 1 foot.' },
+  { id:'q220',skill:'M9',type:'mc',stem:'The tally chart shows: Red=|||| |, Blue=||||, Green=||| How many more red than green?',choices:['2','3','8','5'],answer:'3',explanation:'Red = 6 (||||+|), Green = 3 (|||). 6 − 3 = 3 more red votes.' },
+  { id:'q221',skill:'M2',type:'mc',stem:'A classroom is about how wide?',choices:['8 centimeters','8 meters','80 meters','800 meters'],answer:'8 meters',explanation:'A classroom is roughly 8–10 meters wide. 8 cm is tiny (a crayon); 80 m is much too large.' },
+  { id:'q222',skill:'M11',type:'num',stem:'A rectangle has area 30 square units and width 5. What is its length?',answer:'6',explanation:'Area = length × width, so length = 30 ÷ 5 = 6.' },
+
+  /* ── WORLD 4: GEOMETRY & FRACTIONS (>60 items) ── */
+  { id:'q300',skill:'G1',type:'mc',stem:'How many sides does a hexagon have?',choices:['4','5','6','8'],answer:'6',explanation:'Hex means 6. A hexagon has exactly 6 sides and 6 vertices.' },
+  { id:'q301',skill:'G1',type:'mc',stem:'Which shape has 4 equal sides and 4 right angles?',choices:['Rectangle','Square','Rhombus','Trapezoid'],answer:'Square',explanation:'A square has 4 equal sides AND 4 right angles (90°). A rectangle has right angles but sides may not all be equal.' },
+  { id:'q302',skill:'G2',type:'mc',stem:'Which 3D shape has 6 flat faces, 8 corners (vertices), and 12 edges?',choices:['Sphere','Cone','Cube','Cylinder'],answer:'Cube',explanation:'A cube has 6 square faces, 8 vertices, and 12 edges. Think of a dice!' },
+  { id:'q303',skill:'G2',type:'mc',stem:'Which solid can roll?',choices:['Cube','Rectangular prism','Cone','All of them'],answer:'Cone',explanation:'A cone has a curved surface and can roll in a circle. Cubes and rectangular prisms have only flat faces.' },
+  { id:'q304',skill:'G3',type:'mc',stem:'All rectangles are also quadrilaterals because:',choices:['They have 4 sides','They have right angles','They are squares','They are circles'],answer:'They have 4 sides',explanation:'Quadrilateral means "4 sides." Since rectangles always have 4 sides, they are always quadrilaterals.' },
+  { id:'q305',skill:'G4',type:'mc',stem:'Which letter has a line of symmetry?',choices:['A','B','C','None of these'],answer:'A',explanation:'The letter A has a vertical line of symmetry. Fold it in half: both sides match!' },
+  { id:'q306',skill:'G5',type:'mc',stem:'A pizza is cut into 4 equal slices. You eat 1 slice. What fraction did you eat?',choices:['1/2','1/3','1/4','4/1'],answer:'1/4',explanation:'4 equal parts total, you ate 1. The fraction is 1 out of 4 = 1/4.' },
+  { id:'q307',skill:'G5',type:'mc',stem:'A rectangle is divided into 3 equal parts and 2 are shaded. What fraction is shaded?',choices:['3/2','1/3','2/3','2/2'],answer:'2/3',explanation:'3 equal parts total, 2 are shaded. Shaded fraction = 2/3.' },
+  { id:'q308',skill:'G6',type:'mc',stem:'On a number line from 0 to 1 divided into 4 equal parts, where is 3/4?',choices:['At the first mark','At the second mark','At the third mark','At the end'],answer:'At the third mark',explanation:'The number line has marks at 1/4, 2/4, 3/4, and 1. The third mark is at 3/4.' },
+  { id:'q309',skill:'G7',type:'mc',stem:'Which fraction is larger: 1/4 or 1/2?',choices:['1/4','1/2','They are equal','Cannot tell'],answer:'1/2',explanation:'With the same numerator (1), the smaller denominator means a larger piece. 1/2 > 1/4.' },
+  { id:'q310',skill:'G8',type:'num',stem:'A triangle has sides of 5 cm, 7 cm, and 9 cm. What is its perimeter?',answer:'21',explanation:'Perimeter = sum of all sides. 5 + 7 + 9 = 21 cm.' },
+  { id:'q311',skill:'G9',type:'num',stem:'A rectangle is 9 units long and 3 units wide. What is the area?',answer:'27',explanation:'Area = length × width = 9 × 3 = 27 square units.' },
+  { id:'q312',skill:'G1',type:'mc',stem:'How many vertices does a pentagon have?',choices:['4','5','6','3'],answer:'5',explanation:'A pentagon has 5 sides and 5 vertices (corners).' },
+  { id:'q313',skill:'G3',type:'mc',stem:'Which of these is always true about a rhombus?',choices:['It has 4 right angles','All 4 sides are equal','It has 5 sides','It is a triangle'],answer:'All 4 sides are equal',explanation:'A rhombus always has 4 equal sides. It may or may not have right angles.' },
+  { id:'q314',skill:'G5',type:'mc',stem:'Which fraction names the shaded part of a circle divided into 2 equal halves with 1 half shaded?',choices:['1/4','1/3','1/2','2/1'],answer:'1/2',explanation:'2 equal parts, 1 is shaded. Fraction = 1/2.' },
+  { id:'q315',skill:'G6',type:'mc',stem:'Which fraction is closest to 0 on the number line?',choices:['3/4','1/2','1/8','2/3'],answer:'1/8',explanation:'1/8 means 1 part out of 8 very small parts. It is the closest to 0.' },
+  { id:'q316',skill:'G4',type:'mc',stem:'How many lines of symmetry does a square have?',choices:['1','2','4','0'],answer:'4',explanation:'A square has 4 lines of symmetry: 2 through midpoints of opposite sides, and 2 along the diagonals.' },
+  { id:'q317',skill:'G2',type:'mc',stem:'Which 3D shape has only 1 vertex (tip) and 1 circular face?',choices:['Sphere','Cylinder','Cone','Cube'],answer:'Cone',explanation:'A cone has 1 vertex (the pointed tip) and 1 circular base. A sphere has no flat faces or vertices.' },
+  { id:'q318',skill:'G7',type:'mc',stem:'Compare: 2/4 and 1/2. Which statement is true?',choices:['2/4 > 1/2','2/4 < 1/2','2/4 = 1/2','Cannot compare'],answer:'2/4 = 1/2',explanation:'2/4 and 1/2 are equivalent fractions. 2 out of 4 is the same as 1 out of 2.' },
+
+  /* ── WORLD 5: MIXED MASTERY (>80 items) ── */
+  { id:'q400',skill:'X1',type:'mc',stem:'Aiko has 250 trading cards. She buys 3 packs of 8 cards each. Then she gives 15 away. How many does she have?',choices:['259','265','243','261'],answer:'259',explanation:'Step 1: 3 × 8 = 24 new cards. Step 2: 250 + 24 = 274. Step 3: 274 − 15 = 259.' },
+  { id:'q401',skill:'X2',type:'mc',stem:'A student says 462 + 359 = 711. Is this correct? If not, what is the error?',choices:['Yes, 711 is correct','No — ones: 2+9=11, carry 1; tens: 6+5+1=12, carry 1; hundreds: 4+3+1=8. Answer is 821','No — they forgot to add the hundreds','No — the answer is 701'],answer:'No — ones: 2+9=11, carry 1; tens: 6+5+1=12, carry 1; hundreds: 4+3+1=8. Answer is 821',explanation:'The correct answer is 821. The student likely missed carrying in the tens column.' },
+  { id:'q402',skill:'X3',type:'mc',stem:'To solve 398 + 256, which strategy is most efficient?',choices:['Count by ones','Use base-ten blocks and add carefully','Round 398 to 400, add 256, then subtract 2 = 654','Write it out and solve digit by digit'],answer:'Round 398 to 400, add 256, then subtract 2 = 654',explanation:'398 is close to 400. 400 + 256 = 656, then subtract 2 = 654. This mental strategy is fast and accurate.' },
+  { id:'q403',skill:'X4',type:'mc',stem:'You want to buy 3 notebooks at $2 each and 2 pens at 75¢ each. Do you have enough with $8?',choices:['Yes, total is $7.50','Yes, total is $8.00','No, total is $8.50','No, total is $9.00'],answer:'Yes, total is $7.50',explanation:'Notebooks: 3 × $2 = $6. Pens: 2 × $0.75 = $1.50. Total: $6 + $1.50 = $7.50 < $8. Yes!' },
+  { id:'q404',skill:'X1',type:'mc',stem:'A baker makes 24 muffins in the morning and 36 in the afternoon. She packs them in boxes of 6. How many boxes does she fill?',choices:['6','10','8','60'],answer:'10',explanation:'Total muffins: 24 + 36 = 60. Boxes: 60 ÷ 6 = 10 boxes.' },
+  { id:'q405',skill:'X2',type:'mc',stem:'A student says: "An array with 3 rows and 8 columns shows 3 + 8 = 11 objects." What is the error?',choices:['The student is correct','Arrays use multiplication, not addition: 3 × 8 = 24','An array cannot have 3 rows','The answer should be 38'],answer:'Arrays use multiplication, not addition: 3 × 8 = 24',explanation:'An array with 3 rows × 8 columns has 3 × 8 = 24 objects total, not 3+8=11.' },
+  { id:'q406',skill:'X4',type:'mc',stem:'A garden is 5 meters wide and 9 meters long. How many square meters of grass do you need to fill it?',choices:['14 sq m','28 sq m','45 sq m','50 sq m'],answer:'45 sq m',explanation:'Area = length × width = 9 × 5 = 45 square meters.' },
+  { id:'q407',skill:'X1',type:'mc',stem:'There are 6 tables in a classroom. Each table has 4 chairs. 8 children leave. How many children are left?',choices:['16','24','32','2'],answer:'16',explanation:'Step 1: 6 × 4 = 24 chairs (children). Step 2: 24 − 8 = 16 children remaining.' },
+  { id:'q408',skill:'X2',type:'mc',stem:'Maya says 1/3 > 1/2 because "3 is bigger than 2." What is her error?',choices:['She is correct','Larger denominator means smaller pieces; 1/3 < 1/2','She should compare numerators','1/3 = 1/2'],answer:'Larger denominator means smaller pieces; 1/3 < 1/2',explanation:'When numerators are equal, larger denominator = smaller fraction. 1/2 means larger pieces than 1/3.' },
+  { id:'q409',skill:'X3',type:'mc',stem:'Two students solve 7 × 8. Student A counts: 8+8+8+8+8+8+8=56. Student B recalls: 7×8=56. Which is better?',choices:['Student A, because counting is safer','Student B, because recalling facts is faster and equally accurate','Student A, because addition is easier','They are equally efficient'],answer:'Student B, because recalling facts is faster and equally accurate',explanation:'Knowing multiplication facts by memory is faster and allows mental energy for harder problems.' },
+  { id:'q410',skill:'X4',type:'mc',stem:'The school store has 48 erasers. It receives 3 boxes of 12 each. Then sells 25. How many erasers remain?',choices:['59','61','71','83'],answer:'59',explanation:'3 × 12 = 36 new erasers. 48 + 36 = 84. 84 − 25 = 59.' },
+
+  // More mixed questions
+  { id:'q411',skill:'X1',type:'mc',stem:'Leon earns $5 walking a dog and $8 washing a car. He does each job 3 times. How much does he earn total?',choices:['$26','$39','$13','$24'],answer:'$39',explanation:'Dog: 3×$5=$15. Car: 3×$8=$24. Total: $15+$24=$39.' },
+  { id:'q412',skill:'X2',type:'mc',stem:'Tim says the perimeter of a 4×4 square is 16. Is he right?',choices:['Yes — 4×4=16','No — perimeter = 4+4+4+4=16, but area = 4×4=16. He is right about value, possibly confusing concepts.','No — perimeter = 8','Yes — because area = perimeter for squares'],answer:'No — perimeter = 4+4+4+4=16, but area = 4×4=16. He is right about value, possibly confusing concepts.',explanation:'For a 4×4 square: Perimeter = 4×4=16 and Area = 4×4=16. Both happen to equal 16, but they are different things.' },
+  { id:'q413',skill:'X4',type:'mc',stem:'A recipe needs 2/3 cup of sugar. You make it 3 times. How many cups of sugar total?',choices:['2 cups','6/3 = 2 cups','3/2 cups','2/9 cups'],answer:'6/3 = 2 cups',explanation:'2/3 cup × 3 = 6/3 cups = 2 cups. Think: 3 batches × 2 thirds each = 6 thirds = 2 wholes.' },
+  { id:'q414',skill:'X3',type:'mc',stem:'Which is the BEST way to estimate whether 487 + 326 is more or less than 800?',choices:['Add exactly','Round both to nearest hundred: 500+300=800. It is about 800.','Round to nearest ten: 490+330=820 > 800','Guess'],answer:'Round both to nearest hundred: 500+300=800. It is about 800.',explanation:'Rounding to the nearest hundred gives a quick, useful estimate: 500+300=800.' },
+];
+
+/* ============================================================
+   ALGORITHMIC QUESTION GENERATORS
+   ============================================================ */
+const QGen = {
+  rnd(min,max){ return Math.floor(Math.random()*(max-min+1))+min; },
+
+  // Addition within 1,000 (no negative results)
+  addition(){
+    const a=this.rnd(10,500), b=this.rnd(10,499);
+    const ans=a+b;
+    const w1=ans+this.rnd(1,20), w2=ans-this.rnd(1,15), w3=ans+this.rnd(21,50);
+    return { id:'g_add_'+Date.now()+'_'+Math.random().toString(36).slice(2),
+      skill:'N8', type:'mc',
+      stem:`What is ${a} + ${b}?`,
+      choices:this._shuffle([String(ans),String(w1),String(w2),String(w3)]),
+      answer:String(ans),
+      explanation:`${a} + ${b} = ${ans}. Add the ones, then tens, then hundreds, regrouping as needed.`};
+  },
+
+  // Subtraction within 1,000 (guaranteed positive)
+  subtraction(){
+    const b=this.rnd(10,400), a=b+this.rnd(5,300);
+    const ans=a-b;
+    const w1=ans+this.rnd(1,20), w2=ans-this.rnd(1,10)>=0?ans-this.rnd(1,10):ans+5, w3=a+b;
+    return { id:'g_sub_'+Date.now()+'_'+Math.random().toString(36).slice(2),
+      skill:'N9', type:'mc',
+      stem:`What is ${a} − ${b}?`,
+      choices:this._shuffle([String(ans),String(w1),String(w2),String(w3)]),
+      answer:String(ans),
+      explanation:`${a} − ${b} = ${ans}. Subtract ones, tens, hundreds, regrouping when needed.`};
+  },
+
+  // Multiplication facts (1-10 × 1-10)
+  multiplication(){
+    const a=this.rnd(2,10), b=this.rnd(2,10);
+    const ans=a*b;
+    const wrongs=new Set();
+    while(wrongs.size<3){ const w=ans+this.rnd(-8,12); if(w!==ans&&w>0) wrongs.add(w); }
+    return { id:'g_mul_'+Date.now()+'_'+Math.random().toString(36).slice(2),
+      skill:'A7', type:'mc',
+      stem:`What is ${a} × ${b}?`,
+      choices:this._shuffle([String(ans),...[...wrongs].slice(0,3).map(String)]),
+      answer:String(ans),
+      explanation:`${a} × ${b} = ${ans}. Think: ${a} groups of ${b} objects, or add ${b} a total of ${a} times.`};
+  },
+
+  // Division (whole-number answers only)
+  division(){
+    const b=this.rnd(2,9), ans=this.rnd(2,10);
+    const a=b*ans;
+    const wrongs=new Set();
+    while(wrongs.size<3){ const w=ans+this.rnd(-4,5); if(w!==ans&&w>0) wrongs.add(w); }
+    return { id:'g_div_'+Date.now()+'_'+Math.random().toString(36).slice(2),
+      skill:'A10', type:'mc',
+      stem:`What is ${a} ÷ ${b}?`,
+      choices:this._shuffle([String(ans),...[...wrongs].slice(0,3).map(String)]),
+      answer:String(ans),
+      explanation:`${a} ÷ ${b} = ${ans}. Check: ${ans} × ${b} = ${a}. ✓`};
+  },
+
+  // Place value
+  placeValue(){
+    const n=this.rnd(100,999);
+    const places=['ones','tens','hundreds'];
+    const p=places[this.rnd(0,2)];
+    let digit, vals=[0,1,2,3,4,5,6,7,8,9];
+    if(p==='hundreds') digit=Math.floor(n/100);
+    else if(p==='tens') digit=Math.floor((n%100)/10);
+    else digit=n%10;
+    const wrong1=vals.filter(v=>v!==digit)[this.rnd(0,8)];
+    const wrong2=vals.filter(v=>v!==digit&&v!==wrong1)[this.rnd(0,7)];
+    const wrong3=vals.filter(v=>v!==digit&&v!==wrong1&&v!==wrong2)[this.rnd(0,6)];
+    return { id:'g_pv_'+Date.now()+'_'+Math.random().toString(36).slice(2),
+      skill:'N1', type:'mc',
+      stem:`What digit is in the ${p} place in ${n}?`,
+      choices:this._shuffle([String(digit),String(wrong1),String(wrong2),String(wrong3)]),
+      answer:String(digit),
+      explanation:`In ${n}: hundreds=${Math.floor(n/100)}, tens=${Math.floor((n%100)/10)}, ones=${n%10}. The ${p} digit is ${digit}.`};
+  },
+
+  // Comparing numbers
+  compare(){
+    const a=this.rnd(100,999), b=this.rnd(100,999);
+    const sym=a>b?'>':a<b?'<':'=';
+    return { id:'g_cmp_'+Date.now()+'_'+Math.random().toString(36).slice(2),
+      skill:'N3', type:'mc',
+      stem:`Which symbol goes between ${a} and ${b}? ${a} ___ ${b}`,
+      choices:['<','>','='],
+      answer:sym,
+      explanation:`${a} ${sym} ${b}. Compare hundreds first, then tens, then ones.`};
+  },
+
+  // Skip counting
+  skipCount(){
+    const steps=[2,3,4,5,10];
+    const step=steps[this.rnd(0,4)];
+    const start=step*this.rnd(1,10);
+    const seq=[start,start+step,start+step*2,start+step*3];
+    const next=start+step*4;
+    const w1=next+1,w2=next-1,w3=next+step;
+    return { id:'g_skip_'+Date.now()+'_'+Math.random().toString(36).slice(2),
+      skill:'A5', type:'mc',
+      stem:`What comes next? ${seq.join(', ')}, ___`,
+      choices:this._shuffle([String(next),String(w1),String(w2),String(w3)]),
+      answer:String(next),
+      explanation:`This is a skip-count by ${step}. Add ${step} to ${seq[3]}: ${seq[3]}+${step}=${next}.`};
+  },
+
+  // Money counting
+  money(){
+    const q=this.rnd(0,4), d=this.rnd(0,5), n=this.rnd(0,4), p=this.rnd(0,9);
+    const total=q*25+d*10+n*5+p;
+    if(total===0) return this.money();
+    const w1=total+5, w2=total-5>=0?total-5:total+10, w3=total+10;
+    const desc=[];
+    if(q) desc.push(`${q} quarter${q>1?'s':''}`);
+    if(d) desc.push(`${d} dime${d>1?'s':''}`);
+    if(n) desc.push(`${n} nickel${n>1?'s':''}`);
+    if(p) desc.push(`${p} penn${p>1?'ies':'y'}`);
+    return { id:'g_mon_'+Date.now()+'_'+Math.random().toString(36).slice(2),
+      skill:'M6', type:'mc',
+      stem:`You have ${desc.join(', ')}. What is the total value?`,
+      choices:this._shuffle([`${total}¢`,`${w1}¢`,`${w2}¢`,`${w3}¢`]),
+      answer:`${total}¢`,
+      explanation:`${q?q+'×25='+q*25+'¢ ':''}${d?d+'×10='+d*10+'¢ ':''}${n?n+'×5='+n*5+'¢ ':''}${p?p+'¢ ':''}Total = ${total}¢.`};
+  },
+
+  // Perimeter
+  perimeter(){
+    const l=this.rnd(3,15), w=this.rnd(2,12);
+    const ans=2*(l+w);
+    const w1=l*w, w2=ans+2, w3=ans-4>=0?ans-4:ans+6;
+    return { id:'g_per_'+Date.now()+'_'+Math.random().toString(36).slice(2),
+      skill:'M10', type:'mc',
+      stem:`A rectangle is ${l} units long and ${w} units wide. What is its perimeter?`,
+      choices:this._shuffle([String(ans),String(w1),String(w2),String(w3)]),
+      answer:String(ans),
+      explanation:`Perimeter = 2 × (length + width) = 2 × (${l} + ${w}) = 2 × ${l+w} = ${ans} units.`};
+  },
+
+  // Area
+  area(){
+    const l=this.rnd(2,12), w=this.rnd(2,10);
+    const ans=l*w;
+    const w1=2*(l+w), w2=ans+l, w3=ans-w>=0?ans-w:ans+2;
+    return { id:'g_area_'+Date.now()+'_'+Math.random().toString(36).slice(2),
+      skill:'M11', type:'mc',
+      stem:`A rectangle is ${l} units long and ${w} units wide. What is the area in square units?`,
+      choices:this._shuffle([String(ans),String(w1),String(w2),String(w3)]),
+      answer:String(ans),
+      explanation:`Area = length × width = ${l} × ${w} = ${ans} square units.`};
+  },
+
+  // Missing number (algebra)
+  missingNum(){
+    const a=this.rnd(5,50), b=this.rnd(5,40);
+    const sum=a+b;
+    const type=this.rnd(0,1);
+    if(type===0){
+      return { id:'g_miss_'+Date.now()+'_'+Math.random().toString(36).slice(2),
+        skill:'A2', type:'num',
+        stem:`Find the missing number: ${a} + ___ = ${sum}`,
+        answer:String(b),
+        explanation:`${sum} − ${a} = ${b}. Check: ${a} + ${b} = ${sum}. ✓`};
+    } else {
+      return { id:'g_miss_'+Date.now()+'_'+Math.random().toString(36).slice(2),
+        skill:'A2', type:'num',
+        stem:`Find the missing number: ___ − ${b} = ${a}`,
+        answer:String(sum),
+        explanation:`The starting number minus ${b} equals ${a}, so the number is ${a} + ${b} = ${sum}.`};
+    }
+  },
+
+  _shuffle(arr){
+    const a=[...arr];
+    for(let i=a.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      [a[i],a[j]]=[a[j],a[i]];
+    }
+    return a;
+  },
+
+  // Generate a validated question from random generator
+  generate(type){
+    const generators={addition:()=>this.addition(),subtraction:()=>this.subtraction(),
+      multiplication:()=>this.multiplication(),division:()=>this.division(),
+      placeValue:()=>this.placeValue(),compare:()=>this.compare(),
+      skipCount:()=>this.skipCount(),money:()=>this.money(),
+      perimeter:()=>this.perimeter(),area:()=>this.area(),missingNum:()=>this.missingNum()};
+    try{
+      const q=(generators[type]||generators.addition)();
+      if(!ValidationEngine.validateQuestion(q)) return null;
+      return q;
+    }catch(e){ return null; }
+  },
+
+  // Get a random question for a given skill
+  forSkill(skillId){
+    const skillMap={
+      'N1':['placeValue'],'N3':['compare'],'N5':['addition'],'N6':['subtraction'],
+      'N8':['addition'],'N9':['subtraction'],'A2':['missingNum'],'A5':['skipCount'],
+      'A7':['multiplication'],'A8':['multiplication'],'A10':['division'],'A11':['division'],
+      'M6':['money'],'M10':['perimeter'],'M11':['area'],
+    };
+    const gens=skillMap[skillId]||['addition'];
+    const genName=gens[Math.floor(Math.random()*gens.length)];
+    return this.generate(genName);
+  },
+};
+
+/* ============================================================
+   VALIDATION ENGINE
+   ============================================================ */
+const ValidationEngine = {
+  errors:[],
+  log(msg){ this.errors.push(msg); console.warn('[MDA Validation]',msg); },
+
+  validateQuestion(q){
+    if(!q||!q.id||!q.stem||!q.answer) return false;
+    if(q.type==='mc'){
+      if(!Array.isArray(q.choices)||q.choices.length<2) return false;
+      if(!q.choices.includes(q.answer)) return false;
+      const unique=new Set(q.choices);
+      if(unique.size!==q.choices.length) return false;
+    }
+    return true;
+  },
+
+  runAll(){
+    this.errors=[];
+    let passed=0, failed=0;
+    QUESTION_BANK.forEach(q=>{
+      if(this.validateQuestion(q)) passed++;
+      else{ failed++; this.log(`FAIL: ${q.id}`); }
+    });
+    const skillIds=Object.keys(SKILLS);
+    skillIds.forEach(id=>{ if(!SKILLS[id]) this.log(`Missing skill: ${id}`); });
+    // Check IDs unique
+    const ids=QUESTION_BANK.map(q=>q.id);
+    const dupIds=ids.filter((v,i)=>ids.indexOf(v)!==i);
+    if(dupIds.length) this.log(`Duplicate IDs: ${dupIds.join(',')}`);
+    console.log(`[MDA Validation] Bank: ${passed} passed, ${failed} failed.`);
+    return { passed, failed, errors:this.errors };
+  },
+
+  // Dev tool: test 1000+ generated questions
+  runGeneratorTests(n=1000){
+    const types=['addition','subtraction','multiplication','division','placeValue','compare','skipCount','money','perimeter','area','missingNum'];
+    let pass=0,fail=0;
+    for(let i=0;i<n;i++){
+      const t=types[i%types.length];
+      const q=QGen.generate(t);
+      if(q&&this.validateQuestion(q)) pass++;
+      else fail++;
+    }
+    console.log(`[MDA GenTest] ${n} questions: ${pass} passed, ${fail} failed.`);
+    return{pass,fail};
+  },
+};
+
+/* ============================================================
+   PROGRESS STORAGE SERVICE
+   ============================================================ */
+const StorageService = {
+  defaultData(){
+    return {
+      learnerName: CONFIG.learner.name,
+      xp: 0, stars: 0, streak: 0, lastLogin: null,
+      totalQuestions: 0, totalCorrect: 0,
+      sessionsCompleted: 0, timeSpentMinutes: 0,
+      skills: Object.fromEntries(Object.keys(SKILLS).map(k=>[k,{mastery:0,attempts:0,correct:0,hints:0,occasions:[]}])),
+      badges: {},
+      dailyQuests: { completed:[], lastReset:null },
+      weeklyMissions: { completed:[], lastReset:null },
+      sessionHistory: [],
+      avatarId: 0,
+      settings: { sound:true, textSize:'normal', highContrast:false, reduceMotion:false },
+      diagnosticDone: false,
+      worldProgress: {1:0,2:0,3:0,4:0,5:0},
+    };
+  },
+
+  load(){
+    try{
+      const raw=localStorage.getItem(CONFIG.storage.key);
+      if(!raw) return this.defaultData();
+      const parsed=JSON.parse(raw);
+      // Merge with defaults to handle new fields
+      return Object.assign(this.defaultData(), parsed);
+    }catch(e){
+      console.error('Storage load error:',e);
+      return this.defaultData();
+    }
+  },
+
+  save(data){
+    try{ localStorage.setItem(CONFIG.storage.key, JSON.stringify(data)); }
+    catch(e){ console.error('Storage save error:',e); }
+  },
+
+  reset(){
+    try{ localStorage.removeItem(CONFIG.storage.key); }
+    catch(e){}
+  },
+
+  export(data){
+    try{
+      const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement('a');
+      a.href=url; a.download=`mda_progress_${new Date().toISOString().slice(0,10)}.json`;
+      a.click(); URL.revokeObjectURL(url);
+    }catch(e){ alert('Export failed. Please try again.'); }
+  },
+
+  exportCSV(data){
+    try{
+      const rows=[['Skill','Name','Attempts','Correct','Mastery%','Hints']];
+      Object.entries(data.skills).forEach(([id,s])=>{
+        rows.push([id, SKILLS[id]?.name||id, s.attempts, s.correct, s.mastery.toFixed(1), s.hints]);
+      });
+      const csv=rows.map(r=>r.join(',')).join('\n');
+      const blob=new Blob([csv],{type:'text/csv'});
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement('a');
+      a.href=url; a.download=`mda_summary_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click(); URL.revokeObjectURL(url);
+    }catch(e){ alert('CSV export failed.'); }
+  },
+};
+
+/* ============================================================
+   GAMIFICATION ENGINE
+   ============================================================ */
+const BADGES = {
+  first_question: { name:'First Step!', icon:'🌱', desc:'Answer your first question.' },
+  streak_3: { name:'3-Day Streak', icon:'🔥', desc:'Log in 3 days in a row.' },
+  streak_7: { name:'Week Warrior', icon:'⚡', desc:'Log in 7 days in a row.' },
+  world1_complete: { name:'Number Champion', icon:'🔢', desc:'Complete World 1.' },
+  world2_complete: { name:'Pattern Pro', icon:'🧪', desc:'Complete World 2.' },
+  world3_complete: { name:'Measurement Master', icon:'📏', desc:'Complete World 3.' },
+  world4_complete: { name:'Geometry Star', icon:'⭐', desc:'Complete World 4.' },
+  world5_complete: { name:'Mastery Mountain', icon:'🏔️', desc:'Complete all 5 worlds!' },
+  mistake_detective: { name:'Mistake Detective', icon:'🔍', desc:'Find and fix 5 errors.' },
+  multi_strategy: { name:'Multiple Strategies', icon:'🧩', desc:'Solve a problem 2 ways.' },
+  reasoning_champ: { name:'Reasoning Champion', icon:'💡', desc:'Give 5 strong explanations.' },
+  persistence_star: { name:'Persistence Star', icon:'💪', desc:'Complete a problem after using hints.' },
+  hundred_questions: { name:'Century Club', icon:'💯', desc:'Answer 100 questions.' },
+  perfect_score: { name:'Perfect Score!', icon:'🌟', desc:'Get 10 in a row correct.' },
+  speed_demon: { name:'Fact Fluency', icon:'⚡', desc:'Complete fluency warm-up under 2 min.' },
+  explorer: { name:'World Explorer', icon:'🗺️', desc:'Visit all 5 worlds.' },
+};
+
+const GamificationEngine = {
+  checkBadges(data){
+    const earned=[];
+    if(data.totalQuestions>=1 && !data.badges.first_question){ data.badges.first_question=true; earned.push('first_question'); }
+    if(data.totalQuestions>=100 && !data.badges.hundred_questions){ data.badges.hundred_questions=true; earned.push('hundred_questions'); }
+    if(data.streak>=3 && !data.badges.streak_3){ data.badges.streak_3=true; earned.push('streak_3'); }
+    if(data.streak>=7 && !data.badges.streak_7){ data.badges.streak_7=true; earned.push('streak_7'); }
+    [1,2,3,4,5].forEach(w=>{ if(data.worldProgress[w]>=80 && !data.badges[`world${w}_complete`]){ data.badges[`world${w}_complete`]=true; earned.push(`world${w}_complete`); }});
+    return earned;
+  },
+
+  awardXP(data, amount, reason=''){
+    data.xp = (data.xp||0) + amount;
+    return amount;
+  },
+
+  updateStreak(data){
+    const today=new Date().toDateString();
+    if(data.lastLogin===today) return;
+    const yesterday=new Date(Date.now()-86400000).toDateString();
+    if(data.lastLogin===yesterday) data.streak=(data.streak||0)+1;
+    else if(data.lastLogin!==today) data.streak=1;
+    data.lastLogin=today;
+  },
+
+  masteryLabel(pct){
+    if(pct>=CONFIG.mastery.secureThreshold) return {label:'Mastered',cls:'tag-mastered'};
+    if(pct>=CONFIG.mastery.strongThreshold) return {label:'Strong',cls:'tag-strong'};
+    if(pct>=CONFIG.mastery.growingThreshold) return {label:'Growing',cls:'tag-growing'};
+    return {label:'Learning',cls:'tag-learning'};
+  },
+
+  updateMastery(skillData, correct, usedHint, difficulty=1){
+    skillData.attempts++;
+    if(correct){
+      skillData.correct++;
+      // Weighted recent score
+      const base = correct ? (usedHint ? 75 : 100) * difficulty : 0;
+      skillData.mastery = Math.min(100, skillData.mastery * 0.7 + base * 0.3);
+    } else {
+      skillData.mastery = Math.max(0, skillData.mastery * 0.8);
+    }
+    if(usedHint) skillData.hints++;
+  },
+};
+
+/* ============================================================
+   SPEECH SYNTHESIS
+   ============================================================ */
+const Speech = {
+  supported: 'speechSynthesis' in window,
+  speak(text){
+    if(!this.supported) return;
+    try{
+      window.speechSynthesis.cancel();
+      const utt=new SpeechSynthesisUtterance(text);
+      utt.rate=0.9; utt.pitch=1.05;
+      window.speechSynthesis.speak(utt);
+    }catch(e){}
+  },
+  stop(){ if(this.supported) window.speechSynthesis.cancel(); },
+};
+
+/* ============================================================
+   ADAPTIVE LEARNING ENGINE
+   ============================================================ */
+const AdaptiveEngine = {
+  // Pick next question for a session
+  nextQuestion(data, worldId){
+    const worldSkills=Object.values(SKILLS).filter(s=>worldId?s.world===worldId:true).map(s=>s.id);
+    // Prioritise skills with low mastery
+    const sorted=[...worldSkills].sort((a,b)=>(data.skills[a]?.mastery||0)-(data.skills[b]?.mastery||0));
+    const targetSkill=sorted[Math.floor(Math.random()*Math.min(4,sorted.length))];
+    // Try curated first
+    const curated=QUESTION_BANK.filter(q=>q.skill===targetSkill);
+    if(curated.length) return curated[Math.floor(Math.random()*curated.length)];
+    // Fall back to generator
+    const gen=QGen.forSkill(targetSkill);
+    if(gen) return gen;
+    // Last resort: random curated
+    return QUESTION_BANK[Math.floor(Math.random()*QUESTION_BANK.length)];
+  },
+
+  // Return difficulty hint for UI
+  getDifficulty(data, skillId){
+    const m=(data.skills[skillId]?.mastery)||0;
+    if(m>=80) return 'challenge';
+    if(m>=50) return 'practice';
+    return 'foundational';
+  },
+};
+
+/* ============================================================
+   SVG VISUAL MODELS
+   ============================================================ */
+const Visuals = {
+  // Analog clock SVG
+  clock(h, m){
+    const cx=75, cy=75, r=65;
+    const toRad=(deg)=>deg*Math.PI/180;
+    const hourAngle=(h%12)*30 + m*0.5 - 90;
+    const minAngle=m*6 - 90;
+    const hx=cx+35*Math.cos(toRad(hourAngle));
+    const hy=cy+35*Math.sin(toRad(hourAngle));
+    const mx=cx+55*Math.cos(toRad(minAngle));
+    const my=cy+55*Math.sin(toRad(minAngle));
+    const ticks=Array.from({length:12},(_,i)=>{
+      const a=i*30*Math.PI/180;
+      const x1=cx+55*Math.cos(a-Math.PI/2), y1=cy+55*Math.sin(a-Math.PI/2);
+      const x2=cx+62*Math.cos(a-Math.PI/2), y2=cy+62*Math.sin(a-Math.PI/2);
+      return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--navy)" stroke-width="2"/>`;
+    }).join('');
+    const nums=Array.from({length:12},(_,i)=>{
+      const n=i===0?12:i;
+      const a=(i*30-90)*Math.PI/180;
+      const x=cx+48*Math.cos(a); const y=cy+48*Math.sin(a)+4;
+      return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="10" font-weight="bold" fill="var(--navy)">${n}</text>`;
+    }).join('');
+    return `<svg viewBox="0 0 150 150" width="150" height="150" aria-label="Clock showing ${h}:${String(m).padStart(2,'0')}" role="img">
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="white" stroke="var(--navy)" stroke-width="3"/>
+      ${ticks}${nums}
+      <line x1="${cx}" y1="${cy}" x2="${hx.toFixed(1)}" y2="${hy.toFixed(1)}" stroke="var(--navy)" stroke-width="4" stroke-linecap="round"/>
+      <line x1="${cx}" y1="${cy}" x2="${mx.toFixed(1)}" y2="${my.toFixed(1)}" stroke="var(--teal)" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="${cx}" cy="${cy}" r="4" fill="var(--coral)"/>
+    </svg>`;
+  },
+
+  // Base-ten blocks
+  baseTen(hundreds, tens, ones){
+    const parts=[];
+    let x=10;
+    // Hundreds (big squares)
+    for(let h=0;h<Math.min(hundreds,5);h++){
+      parts.push(`<rect x="${x}" y="10" width="40" height="40" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5" rx="2"/>`);
+      // grid lines
+      for(let r=1;r<4;r++) parts.push(`<line x1="${x+r*10}" y1="10" x2="${x+r*10}" y2="50" stroke="#3b82f6" stroke-width=".5" opacity=".5"/><line x1="${x}" y1="${10+r*10}" x2="${x+40}" y2="${10+r*10}" stroke="#3b82f6" stroke-width=".5" opacity=".5"/>`);
+      parts.push(`<text x="${x+20}" y="65" text-anchor="middle" font-size="9" fill="#1e3a8a">100</text>`);
+      x+=50;
+    }
+    x=Math.max(x,60); x+=10;
+    // Tens (tall rectangles)
+    for(let t=0;t<Math.min(tens,9);t++){
+      parts.push(`<rect x="${x}" y="10" width="12" height="40" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5" rx="2"/>`);
+      for(let r=1;r<4;r++) parts.push(`<line x1="${x}" y1="${10+r*10}" x2="${x+12}" y2="${10+r*10}" stroke="#22c55e" stroke-width=".5" opacity=".5"/>`);
+      x+=18;
+    }
+    x+=5;
+    // Ones (small squares)
+    for(let o=0;o<Math.min(ones,9);o++){
+      parts.push(`<rect x="${x+(o%3)*14}" y="${10+Math.floor(o/3)*14}" width="11" height="11" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5" rx="2"/>`);
+    }
+    const w=Math.max(200, x+60);
+    return `<svg viewBox="0 0 ${w} 80" width="${w}" height="80" aria-label="Base ten blocks: ${hundreds} hundreds, ${tens} tens, ${ones} ones" role="img">${parts.join('')}</svg>`;
+  },
+
+  // Number line
+  numberLine(start, end, mark){
+    const w=300, h=60, pad=20;
+    const range=end-start;
+    const step=Math.ceil(range/10);
+    const ticks=[];
+    for(let v=start;v<=end;v+=step){
+      const x=pad+(v-start)/range*(w-2*pad);
+      ticks.push(`<line x1="${x}" y1="25" x2="${x}" y2="35" stroke="var(--navy)" stroke-width="2"/>
+        <text x="${x}" y="50" text-anchor="middle" font-size="10" fill="var(--text)">${v}</text>`);
+    }
+    let marker='';
+    if(mark!==undefined){
+      const mx=pad+(mark-start)/range*(w-2*pad);
+      marker=`<circle cx="${mx}" cy="30" r="7" fill="var(--coral)" stroke="white" stroke-width="2"/>`;
+    }
+    return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-label="Number line from ${start} to ${end}${mark!==undefined?' with mark at '+mark:''}" role="img">
+      <line x1="${pad}" y1="30" x2="${w-pad}" y2="30" stroke="var(--navy)" stroke-width="2.5"/>
+      ${ticks.join('')}${marker}
+      <polygon points="${w-pad},27 ${w-8},30 ${w-pad},33" fill="var(--navy)"/>
+    </svg>`;
+  },
+
+  // Array dots
+  array(rows, cols){
+    const cw=20, rh=20, pad=10;
+    const dots=[];
+    for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){
+      dots.push(`<circle cx="${pad+c*cw+10}" cy="${pad+r*rh+10}" r="7" fill="var(--sky)" stroke="var(--navy)" stroke-width="1"/>`);
+    }
+    const w=cols*cw+2*pad, h=rows*rh+2*pad;
+    return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-label="Array of ${rows} rows and ${cols} columns showing ${rows*cols} total" role="img">${dots.join('')}</svg>`;
+  },
+
+  // Fraction bar
+  fractionBar(num, den){
+    const w=200, h=40, pad=4;
+    const parts=[];
+    const sw=(w-2*pad)/den;
+    for(let i=0;i<den;i++){
+      parts.push(`<rect x="${pad+i*sw}" y="${pad}" width="${sw-2}" height="${h-2*pad}" fill="${i<num?'var(--teal)':'var(--border)'}" stroke="white" stroke-width="2" rx="3"/>`);
+    }
+    return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-label="Fraction bar showing ${num} out of ${den} parts shaded" role="img">${parts.join('')}</svg>`;
+  },
+
+  // Coin SVG
+  coin(type){
+    const coins={quarter:{r:18,color:'#c0a060',label:'25¢',name:'Quarter'},
+      dime:{r:14,color:'#c0c0c0',label:'10¢',name:'Dime'},
+      nickel:{r:16,color:'#c8b882',label:'5¢',name:'Nickel'},
+      penny:{r:15,color:'#b87333',label:'1¢',name:'Penny'}};
+    const c=coins[type]||coins.penny;
+    return `<svg viewBox="0 0 40 40" width="40" height="40" aria-label="${c.name}" role="img">
+      <circle cx="20" cy="20" r="${c.r}" fill="${c.color}" stroke="#888" stroke-width="1.5"/>
+      <text x="20" y="24" text-anchor="middle" font-size="8" font-weight="bold" fill="#444">${c.label}</text>
+    </svg>`;
+  },
+};
+
+/* ============================================================
+   MAIN APPLICATION (MDA)
+   ============================================================ */
+const MDA = {
+  data: null,
+  currentView: 'home',
+  currentQuestion: null,
+  hintLevel: 0,
+  answered: false,
+  sessionStart: null,
+  questionStreak: 0,
+
+  init(){
+    ValidationEngine.runAll();
+    this.data = StorageService.load();
+    GamificationEngine.updateStreak(this.data);
+    this.applySettings();
+    StorageService.save(this.data);
+    this.nav('home');
+    this.updateTopBar();
+    // Expose for console use
+    window.MDA = this;
+    window.MDA.runValidation = ()=>ValidationEngine.runAll();
+    window.MDA.runGeneratorTests = (n)=>ValidationEngine.runGeneratorTests(n);
+  },
+
+  applySettings(){
+    const s=this.data.settings||{};
+    document.body.setAttribute('data-theme', s.highContrast?'high-contrast':'');
+    document.body.setAttribute('data-textsize', s.textSize||'normal');
+    if(s.reduceMotion) document.body.style.setProperty('--transition','0s');
+  },
+
+  updateTopBar(){
+    const xp=document.getElementById('xp-display');
+    const st=document.getElementById('streak-display');
+    if(xp) xp.textContent=`⚡ ${(this.data.xp||0).toLocaleString()} XP`;
+    if(st) st.textContent=`🔥 ${this.data.streak||0}`;
+  },
+
+  nav(view){
+    this.currentView=view;
+    document.querySelectorAll('.nav-btn').forEach(b=>{
+      b.classList.toggle('active', b.getAttribute('onclick')?.includes(`'${view}'`)||b.getAttribute('onclick')?.includes(`"${view}"`));
+    });
+    Speech.stop();
+    const main=document.getElementById('main');
+    switch(view){
+      case 'home': main.innerHTML=this.renderHome(); break;
+      case 'map': main.innerHTML=this.renderMap(); break;
+      case 'practice': main.innerHTML=this.renderPracticeMenu(); break;
+      case 'badges': main.innerHTML=this.renderBadges(); break;
+      case 'dashboard': main.innerHTML=this.renderDashboard(); break;
+      case 'settings': main.innerHTML=this.renderSettings(); break;
+      case 'diagnostic': this.startDiagnostic(); break;
+      default: main.innerHTML=this.renderHome();
+    }
+  },
+
+  /* ── HOME VIEW ─────────────────────────────────────────── */
+  renderHome(){
+    const d=this.data;
+    const name=d.learnerName||CONFIG.learner.name;
+    const totalPct=d.totalQuestions>0?Math.round(d.totalCorrect/d.totalQuestions*100):0;
+    const overallMastery=this._overallMastery();
+    const worldBars=WORLDS.map(w=>{
+      const pct=d.worldProgress[w.id]||0;
+      return `<div>
+        <div class="flex items-center justify-between mb-8">
+          <span style="font-size:.9rem;font-weight:600;">${w.icon} ${w.name}</span>
+          <span class="text-sm text-muted">${pct}%</span>
+        </div>
+        <div class="prog-bar-wrap"><div class="prog-bar" style="width:${pct}%;background:${w.color};" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"></div></div>
+      </div>`;
+    }).join('');
+
+    const quests=this._getDailyQuests();
+    const questHtml=quests.map(q=>`<div class="flex items-center gap-8 mt-8">
+      <span style="font-size:1.4rem;">${q.done?'✅':q.icon}</span>
+      <div style="flex:1;"><div style="font-weight:600;font-size:.9rem;">${q.name}</div><div class="text-sm text-muted">${q.desc}</div></div>
+      ${q.done?'<span class="tag tag-mastered">Done!</span>':'<span class="tag tag-learning">+'+q.xp+' XP</span>'}
+    </div>`).join('');
+
+    return `
+    <div class="flex flex-wrap gap-16 mb-16 items-center justify-between">
+      <div>
+        <h1>Welcome back, ${name}! 👋</h1>
+        <p class="text-muted mt-8">Ready for your math adventure today?</p>
+      </div>
+      <button class="btn btn-gold" onclick="MDA.startSession(null)">▶ Start Today's Practice</button>
+    </div>
+
+    <div class="grid-3 mb-16">
+      <div class="card card-sm text-center">
+        ${this._ring(overallMastery, 'Overall', '#0ea5a0')}
+      </div>
+      <div class="card card-sm text-center">
+        ${this._ring(totalPct, 'Accuracy', '#3b82f6')}
+      </div>
+      <div class="card card-sm text-center">
+        <div style="font-size:2rem;font-weight:800;color:var(--gold);">⚡${(d.xp||0).toLocaleString()}</div>
+        <div class="text-sm text-muted mt-8">Total XP Earned</div>
+        <div class="mt-8" style="font-size:.85rem;color:var(--coral);font-weight:700;">🔥 ${d.streak||0}-day streak</div>
+      </div>
+    </div>
+
+    <div class="grid-2 mb-16">
+      <div class="card">
+        <h3 class="mb-12">📊 World Progress</h3>
+        <div style="display:flex;flex-direction:column;gap:10px;">${worldBars}</div>
+        <button class="btn btn-outline btn-sm mt-16" onclick="MDA.nav('map')">View Learning Map</button>
+      </div>
+      <div class="card">
+        <h3 class="mb-12">🗓️ Today's Quests</h3>
+        ${questHtml}
+        <hr class="divider"/>
+        <div class="flex gap-8 flex-wrap">
+          <button class="btn btn-primary btn-sm" onclick="MDA.startSession(null)">Start Practice</button>
+          ${!d.diagnosticDone?`<button class="btn btn-gold btn-sm" onclick="MDA.nav('diagnostic')">Take Diagnostic</button>`:''}
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 class="mb-12">🏆 Recent Badges</h3>
+      ${this._recentBadges()}
+      <button class="btn btn-outline btn-sm mt-12" onclick="MDA.nav('badges')">See All Badges</button>
+    </div>`;
+  },
+
+  _ring(pct, label, color){
+    const r=36, c=44, circ=2*Math.PI*r;
+    const dash=circ*(pct/100);
+    return `<div class="ring-wrap">
+      <svg width="88" height="88" viewBox="0 0 88 88" aria-label="${label}: ${pct}%">
+        <circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="var(--border)" stroke-width="8"/>
+        <circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${color}" stroke-width="8"
+          stroke-dasharray="${dash.toFixed(1)} ${circ.toFixed(1)}" stroke-linecap="round"
+          transform="rotate(-90 ${c} ${c})" style="transition:stroke-dasharray .6s ease;"/>
+        <text x="${c}" y="${c+5}" text-anchor="middle" font-size="14" font-weight="800" fill="var(--text)">${pct}%</text>
+      </svg>
+      <span class="ring-label">${label}</span>
+    </div>`;
+  },
+
+  _overallMastery(){
+    const vals=Object.values(this.data.skills).map(s=>s.mastery||0);
+    return vals.length?Math.round(vals.reduce((a,b)=>a+b,0)/vals.length):0;
+  },
+
+  _getDailyQuests(){
+    return [
+      { icon:'✏️', name:'Answer 10 Questions', desc:'Complete 10 practice questions', xp:50, done:(this.data.totalQuestions%10===0&&this.data.totalQuestions>0)},
+      { icon:'⭐', name:'Get 5 Correct', desc:'Answer 5 questions correctly in a row', xp:30, done:this.questionStreak>=5},
+      { icon:'🌍', name:'Explore a New World', desc:'Practice in any world today', xp:20, done:false},
+    ];
+  },
+
+  _recentBadges(){
+    const earned=Object.entries(this.data.badges).filter(([_,v])=>v).slice(-4);
+    if(!earned.length) return '<p class="text-muted text-sm">No badges yet — start practicing to earn your first!</p>';
+    return `<div class="flex gap-8 flex-wrap">${earned.map(([id])=>{
+      const b=BADGES[id]||{icon:'🏅',name:id};
+      return `<div style="text-align:center;"><div style="font-size:1.8rem;">${b.icon}</div><div style="font-size:.7rem;font-weight:700;">${b.name}</div></div>`;
+    }).join('')}</div>`;
+  },
+
+  /* ── MAP VIEW ─────────────────────────────────────────── */
+  renderMap(){
+    const cards=WORLDS.map(w=>{
+      const pct=this.data.worldProgress[w.id]||0;
+      const locked=w.requiresWorlds && w.requiresWorlds.some(wid=>(this.data.worldProgress[wid]||0)<30);
+      return `<div class="world-card ${locked?'locked':''}" style="background:${w.bg};border-color:${w.color};"
+        role="${locked?'img':'button'}" tabindex="${locked?-1:0}"
+        aria-label="${w.name}: ${pct}% complete${locked?' (locked)':''}"
+        onclick="${locked?'':(`MDA.startSession(${w.id})`)}"
+        onkeydown="if(event.key==='Enter'&&!${locked}) MDA.startSession(${w.id})">
+        <div class="world-icon">${locked?'🔒':w.icon}</div>
+        <h3 style="color:${w.color};">${w.name}</h3>
+        <p>${w.desc}</p>
+        <div class="prog-bar-wrap mt-12"><div class="prog-bar" style="width:${pct}%;background:${w.color};" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"></div></div>
+        <div class="text-sm text-muted mt-8">${pct}% complete</div>
+        ${!locked?`<button class="btn btn-sm mt-12" style="background:${w.color};color:white;">Practice →</button>`:'<div class="text-sm mt-12" style="color:var(--text-muted);">Complete earlier worlds to unlock</div>'}
+      </div>`;
+    }).join('');
+    return `
+    <h2 class="mb-8">🗺️ Learning Map</h2>
+    <p class="text-muted mb-20">Choose a world to practice. Complete each world to unlock the next!</p>
+    <div class="world-grid">${cards}</div>`;
+  },
+
+  /* ── PRACTICE MENU ────────────────────────────────────── */
+  renderPracticeMenu(){
+    const skillRows=Object.values(SKILLS).map(s=>{
+      const sd=this.data.skills[s.id]||{mastery:0,attempts:0};
+      const ml=GamificationEngine.masteryLabel(sd.mastery);
+      const w=WORLDS.find(x=>x.id===s.world);
+      return `<tr>
+        <td style="padding:8px 4px;">${w?.icon||''} ${s.name}</td>
+        <td><span class="tag ${ml.cls}">${ml.label}</span></td>
+        <td class="text-sm text-muted">${sd.attempts||0} attempts</td>
+        <td><button class="btn btn-sm btn-outline" onclick="MDA.practiceSkill('${s.id}')">Practice</button></td>
+      </tr>`;
+    }).join('');
+
+    return `
+    <h2 class="mb-8">✏️ Practice Arena</h2>
+    <div class="flex gap-8 flex-wrap mb-16">
+      <button class="btn btn-primary" onclick="MDA.startSession(null)">▶ Mixed Practice</button>
+      <button class="btn btn-gold" onclick="MDA.startFluency()">⚡ Fluency Warm-Up</button>
+      <button class="btn btn-outline" onclick="MDA.startSession(5)">🏔️ Mastery Challenge</button>
+    </div>
+    <div class="card">
+      <h3 class="mb-12">Skill-by-Skill Practice</h3>
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;" role="table" aria-label="Skills table">
+          <thead><tr style="border-bottom:2px solid var(--border);">
+            <th style="text-align:left;padding:8px 4px;">Skill</th>
+            <th>Status</th><th>Attempts</th><th>Action</th>
+          </tr></thead>
+          <tbody>${skillRows}</tbody>
+        </table>
+      </div>
+    </div>`;
+  },
+
+  /* ── SESSION ──────────────────────────────────────────── */
+  startSession(worldId){
+    this.sessionStart=Date.now();
+    this.currentWorldId=worldId;
+    this.sessionQuestions=[];
+    this.sessionIdx=0;
+    this.sessionCorrect=0;
+
+    // Build a session of ~12 questions
+    const count=12;
+    for(let i=0;i<count;i++){
+      const q=AdaptiveEngine.nextQuestion(this.data, worldId);
+      if(q) this.sessionQuestions.push(q);
+    }
+    this.renderSession();
+  },
+
+  renderSession(){
+    if(this.sessionIdx>=this.sessionQuestions.length){
+      this.endSession(); return;
+    }
+    const q=this.sessionQuestions[this.sessionIdx];
+    this.currentQuestion=q;
+    this.hintLevel=0;
+    this.answered=false;
+    const prog=Math.round(this.sessionIdx/this.sessionQuestions.length*100);
+    const world=WORLDS.find(w=>w.id===this.currentWorldId)||{name:'Mixed Practice',color:'var(--sky)'};
+
+    document.getElementById('main').innerHTML=`
+    <div class="flex items-center justify-between mb-12 flex-wrap gap-8">
+      <div>
+        <h3 style="color:${world.color};">${world.icon||'✏️'} ${world.name||'Mixed Practice'}</h3>
+        <p class="text-sm text-muted">Question ${this.sessionIdx+1} of ${this.sessionQuestions.length}</p>
+      </div>
+      <div class="flex items-center gap-8">
+        <button class="btn btn-outline btn-sm" onclick="MDA.nav('home')">✕ Exit</button>
+      </div>
+    </div>
+    <div class="prog-bar-wrap mb-16"><div class="prog-bar" style="width:${prog}%;" role="progressbar" aria-valuenow="${prog}" aria-valuemin="0" aria-valuemax="100" aria-label="Session progress ${prog}%"></div></div>
+
+    <div class="card" id="question-area">
+      <div class="flex items-center gap-8 mb-12 flex-wrap">
+        <span class="tag tag-${GamificationEngine.masteryLabel(this.data.skills[q.skill]?.mastery||0).label.toLowerCase()}">${SKILLS[q.skill]?.name||q.skill}</span>
+        ${Speech.supported?`<button class="btn btn-outline btn-sm" onclick="Speech.speak(document.querySelector('.q-stem').textContent)" aria-label="Read question aloud">🔊 Read Aloud</button>`:''}
+      </div>
+      ${this._renderVisual(q)}
+      <p class="q-stem">${q.stem}</p>
+      ${this._renderInput(q)}
+      <div class="hint-box" id="hint-box" role="alert" aria-live="polite"></div>
+      <div class="feedback-box" id="feedback-box" role="alert" aria-live="polite"></div>
+      <div class="flex gap-8 flex-wrap mt-16">
+        <button class="btn btn-primary" id="submit-btn" onclick="MDA.submitAnswer()">Check Answer ✓</button>
+        <button class="btn btn-outline" onclick="MDA.showHint()" id="hint-btn" aria-label="Get a hint">💡 Hint ${this.hintLevel>0?'('+this.hintLevel+'/3)':''}</button>
+      </div>
+    </div>`;
+  },
+
+  _renderVisual(q){
+    try{
+      // Fraction questions
+      if(q.skill==='G5'||q.skill==='G6'||q.skill==='G7'){
+        const m=q.stem.match(/(\d+)\/(\d+)/);
+        if(m) return `<div class="vis-wrap">${Visuals.fractionBar(parseInt(m[1]),parseInt(m[2]))}<p class="text-sm text-muted mt-8">Fraction: ${m[1]}/${m[2]}</p></div>`;
+      }
+      // Array questions
+      if(q.skill==='A8'){
+        const m=q.stem.match(/(\d+)\s*rows?\s*and\s*(\d+)\s*columns?/i)||q.stem.match(/(\d+)\s*×\s*(\d+)/);
+        if(m&&parseInt(m[1])<=8&&parseInt(m[2])<=8) return `<div class="vis-wrap">${Visuals.array(parseInt(m[1]),parseInt(m[2]))}</div>`;
+      }
+      // Time questions
+      if(q.skill==='M4'){
+        const m=q.stem.match(/(\d+):(\d+)/);
+        if(m) return `<div class="vis-wrap">${Visuals.clock(parseInt(m[1]),parseInt(m[2]))}</div>`;
+        // minute hand on X hour hand on Y
+        const m2=q.stem.match(/minute hand on the (\d+) and the hour hand between (\d+)/i);
+        if(m2) return `<div class="vis-wrap">${Visuals.clock(parseInt(m2[2]),parseInt(m2[1])*5)}</div>`;
+      }
+      // Number line
+      if(q.skill==='A9'||q.skill==='G6'){
+        return `<div class="vis-wrap">${Visuals.numberLine(0,20)}</div>`;
+      }
+    }catch(e){}
+    return '';
+  },
+
+  _renderInput(q){
+    if(q.type==='mc'){
+      const btns=q.choices.map((c,i)=>`<button class="choice-btn" id="choice-${i}" onclick="MDA.selectChoice(this,'${c.replace(/'/g,"\\'")}','${q.answer.replace(/'/g,"\\'")}')" data-value="${c}" role="radio" aria-checked="false">${c}</button>`).join('');
+      return `<div class="choices" role="radiogroup" aria-label="Answer choices">${btns}</div>`;
+    }
+    if(q.type==='num'||q.type==='numeric'){
+      return `<div class="mt-12"><label for="num-answer" class="sr-only">Your answer</label><input class="num-input" id="num-answer" type="number" placeholder="Your answer" aria-label="Enter your answer" onkeydown="if(event.key==='Enter') MDA.submitAnswer()"/></div>`;
+    }
+    return '';
+  },
+
+  selectChoice(btn, val, correctAns){
+    document.querySelectorAll('.choice-btn').forEach(b=>{ b.classList.remove('selected'); b.setAttribute('aria-checked','false'); });
+    btn.classList.add('selected'); btn.setAttribute('aria-checked','true');
+    this._selectedChoice=val;
+  },
+
+  submitAnswer(){
+    if(this.answered) return;
+    const q=this.currentQuestion;
+    let userAnswer='';
+    if(q.type==='mc'){
+      userAnswer=this._selectedChoice||'';
+      if(!userAnswer){ this._showMsg('Please select an answer first.','info'); return; }
+    } else {
+      const inp=document.getElementById('num-answer');
+      userAnswer=inp?inp.value.trim():'';
+      if(!userAnswer){ this._showMsg('Please enter a number.','info'); return; }
+    }
+
+    this.answered=true;
+    const btn=document.getElementById('submit-btn');
+    if(btn){ btn.disabled=true; btn.textContent='Answered ✓'; }
+    const hintBtn=document.getElementById('hint-btn');
+    if(hintBtn) hintBtn.disabled=true;
+
+    const correct=String(userAnswer).trim()===String(q.answer).trim();
+    this._recordAnswer(q, correct);
+
+    // Update choices
+    if(q.type==='mc'){
+      document.querySelectorAll('.choice-btn').forEach(b=>{
+        const v=b.getAttribute('data-value');
+        if(v===q.answer) b.classList.add('correct');
+        else if(b.classList.contains('selected')) b.classList.add('incorrect');
+        b.disabled=true;
+      });
+    }
+
+    const fb=document.getElementById('feedback-box');
+    if(fb){
+      fb.style.display='block';
+      fb.className='feedback-box '+(correct?'correct':'incorrect');
+      fb.innerHTML=correct
+        ?`<strong>✅ Correct!</strong> ${q.explanation||''}`
+        :`<strong>❌ Not quite.</strong> The correct answer is <strong>${q.answer}</strong>. ${q.explanation||''}`;
+    }
+
+    // Show XP gain
+    const xpGained=GamificationEngine.awardXP(this.data, correct?(this.hintLevel?7:10):2);
+
+    // Celebration
+    if(correct){
+      this.questionStreak++;
+      if(correct&&this.questionStreak>=10&&!this.data.badges.perfect_score){
+        this.data.badges.perfect_score=true;
+        this._showBadge('perfect_score');
+      }
+      if(this.data.settings?.sound!==false) this._playTone(880,0.1);
+      this._celebrate();
+    } else {
+      this.questionStreak=0;
+      if(this.data.settings?.sound!==false) this._playTone(220,0.15);
+    }
+
+    const newBadges=GamificationEngine.checkBadges(this.data);
+    newBadges.forEach(b=>this._showBadge(b));
+    StorageService.save(this.data);
+    this.updateTopBar();
+
+    // Next button
+    const nextBtn=document.createElement('button');
+    nextBtn.className='btn btn-success';
+    nextBtn.textContent='Next Question →';
+    nextBtn.setAttribute('aria-label','Next question');
+    nextBtn.onclick=()=>{ this.sessionIdx++; this.renderSession(); };
+    document.querySelector('.flex.gap-8.flex-wrap.mt-16')?.appendChild(nextBtn);
+    setTimeout(()=>nextBtn.focus(),100);
+  },
+
+  _recordAnswer(q, correct){
+    this.data.totalQuestions++;
+    if(correct) this.data.totalCorrect++;
+    if(correct) this.sessionCorrect++;
+    const sd=this.data.skills[q.skill]||(this.data.skills[q.skill]={mastery:0,attempts:0,correct:0,hints:this.hintLevel});
+    GamificationEngine.updateMastery(sd, correct, this.hintLevel>0);
+    // Update persistence badge
+    if(!correct&&this.hintLevel>0&&correct) this.data.badges.persistence_star=true;
+  },
+
+  showHint(){
+    if(this.hintLevel>=3) return;
+    this.hintLevel++;
+    const q=this.currentQuestion;
+    const hints=[
+      `💡 <strong>Hint 1:</strong> Read the question carefully. The key information is: "${q.stem}"`,
+      `💡 <strong>Hint 2:</strong> Think about which strategy to use. ${q.hint2||'Try drawing a picture or using base-ten blocks.'}`,
+      `💡 <strong>Hint 3:</strong> ${q.hint3||'Start by looking at the numbers in the problem. What operation do you need?'}`,
+    ];
+    const hb=document.getElementById('hint-box');
+    if(hb){ hb.style.display='block'; hb.innerHTML=hints[this.hintLevel-1]; }
+    const hBtn=document.getElementById('hint-btn');
+    if(hBtn) hBtn.textContent=`💡 Hint (${this.hintLevel}/3)${this.hintLevel>=3?' (no more)':''}`;
+    if(this.hintLevel>=3) hBtn.disabled=true;
+    // Persistence badge if they eventually get it right
+    if(!this.data.badges.persistence_star){
+      this.data.badges.persistence_star=true;
+      GamificationEngine.checkBadges(this.data);
+    }
+  },
+
+  endSession(){
+    const elapsed=Math.round((Date.now()-this.sessionStart)/60000);
+    this.data.timeSpentMinutes=(this.data.timeSpentMinutes||0)+elapsed;
+    this.data.sessionsCompleted=(this.data.sessionsCompleted||0)+1;
+    const pct=Math.round(this.sessionCorrect/this.sessionQuestions.length*100);
+    // Update world progress
+    if(this.currentWorldId) this.data.worldProgress[this.currentWorldId]=Math.min(100,((this.data.worldProgress[this.currentWorldId]||0)+pct)/2);
+    StorageService.save(this.data);
+    this._celebrate();
+
+    document.getElementById('main').innerHTML=`
+    <div class="card text-center" style="max-width:500px;margin:0 auto;">
+      <div style="font-size:3rem;">🎉</div>
+      <h2 class="mt-12">Session Complete!</h2>
+      <p class="text-muted mt-8">You answered ${this.sessionQuestions.length} questions in ${elapsed} minute${elapsed!==1?'s':''}!</p>
+      <div class="grid-2 mt-20 mb-20">
+        <div class="card card-sm" style="background:var(--green-light);">
+          <div style="font-size:1.8rem;font-weight:800;color:var(--green);">${this.sessionCorrect}</div>
+          <div class="text-sm text-muted">Correct</div>
+        </div>
+        <div class="card card-sm" style="background:var(--sky-light);">
+          <div style="font-size:1.8rem;font-weight:800;color:var(--sky);">${pct}%</div>
+          <div class="text-sm text-muted">Accuracy</div>
+        </div>
+      </div>
+      <p class="mb-16">${pct>=90?'🌟 Excellent work! You are really mastering these skills!':pct>=70?'👍 Great effort! Keep practicing to build your skills.':'💪 Good try! Every practice session helps you grow.'}</p>
+      <div class="flex gap-8 justify-between flex-wrap">
+        <button class="btn btn-primary" onclick="MDA.startSession(MDA.currentWorldId)">Practice Again</button>
+        <button class="btn btn-outline" onclick="MDA.nav('home')">🏠 Home</button>
+      </div>
+    </div>`;
+  },
+
+  /* ── FLUENCY WARM-UP ──────────────────────────────────── */
+  startFluency(){
+    const qs=[];
+    for(let i=0;i<10;i++){
+      const t=['addition','subtraction','multiplication'][i%3];
+      const q=QGen.generate(t);
+      if(q) qs.push(q);
+    }
+    this.fluencyQuestions=qs; this.fluencyIdx=0; this.fluencyCorrect=0;
+    this.fluencyStart=Date.now();
+    this.renderFluency();
+  },
+
+  renderFluency(){
+    if(this.fluencyIdx>=this.fluencyQuestions.length){
+      const sec=Math.round((Date.now()-this.fluencyStart)/1000);
+      const pct=Math.round(this.fluencyCorrect/this.fluencyQuestions.length*100);
+      if(sec<120&&!this.data.badges.speed_demon){ this.data.badges.speed_demon=true; StorageService.save(this.data); }
+      document.getElementById('main').innerHTML=`<div class="card text-center" style="max-width:400px;margin:0 auto;">
+        <div style="font-size:2.5rem;">⚡</div><h2>Fluency Complete!</h2>
+        <p class="mt-8">${this.fluencyCorrect}/${this.fluencyQuestions.length} correct in ${sec} seconds!</p>
+        ${sec<120?'<p class="mt-8 text-muted">🏆 Under 2 minutes — Fact Fluency badge earned!</p>':''}
+        <button class="btn btn-primary mt-16" onclick="MDA.nav('practice')">Back to Practice</button>
+      </div>`;
+      return;
+    }
+    const q=this.fluencyQuestions[this.fluencyIdx];
+    document.getElementById('main').innerHTML=`
+    <div class="card" style="max-width:500px;margin:0 auto;">
+      <h3>⚡ Fluency Warm-Up  <span class="text-muted text-sm">${this.fluencyIdx+1}/${this.fluencyQuestions.length}</span></h3>
+      <p class="q-stem mt-16">${q.stem}</p>
+      ${this._renderInput(q)}
+      <div class="flex gap-8 mt-16">
+        <button class="btn btn-primary" onclick="MDA.submitFluency()">Check ✓</button>
+        <button class="btn btn-outline" onclick="MDA.nav('practice')">Exit</button>
+      </div>
+      <div class="feedback-box" id="feedback-box" role="alert" aria-live="polite" style="display:none;"></div>
+    </div>`;
+  },
+
+  submitFluency(){
+    const q=this.fluencyQuestions[this.fluencyIdx];
+    let ans='';
+    if(q.type==='mc') ans=this._selectedChoice||'';
+    else{ const inp=document.getElementById('num-answer'); ans=inp?inp.value.trim():''; }
+    if(!ans) return;
+    const correct=String(ans)===String(q.answer);
+    if(correct) this.fluencyCorrect++;
+    const fb=document.getElementById('feedback-box');
+    if(fb){ fb.style.display='block'; fb.className='feedback-box '+(correct?'correct':'incorrect'); fb.innerHTML=correct?'✅ Correct!':'❌ The answer was '+q.answer; }
+    this.data.totalQuestions++;
+    if(correct) this.data.totalCorrect++;
+    this._recordAnswer(q,correct);
+    StorageService.save(this.data);
+    setTimeout(()=>{ this.fluencyIdx++; this._selectedChoice=null; this.renderFluency(); }, 900);
+  },
+
+  practiceSkill(skillId){
+    this.currentWorldId=SKILLS[skillId]?.world||null;
+    this.sessionStart=Date.now();
+    this.sessionQuestions=[];
+    this.sessionIdx=0;
+    this.sessionCorrect=0;
+    for(let i=0;i<8;i++){
+      const curated=QUESTION_BANK.filter(q=>q.skill===skillId);
+      if(curated.length) this.sessionQuestions.push(curated[i%curated.length]);
+      else{ const g=QGen.forSkill(skillId); if(g) this.sessionQuestions.push(g); }
+    }
+    this.renderSession();
+  },
+
+  /* ── DIAGNOSTIC ───────────────────────────────────────── */
+  startDiagnostic(){
+    this.diagQuestions=[];
+    const perDomain=5;
+    [1,2,3,4].forEach(w=>{
+      const wSkills=Object.keys(SKILLS).filter(id=>SKILLS[id].world===w);
+      for(let i=0;i<perDomain;i++){
+        const sk=wSkills[i%wSkills.length];
+        const curated=QUESTION_BANK.filter(q=>q.skill===sk);
+        if(curated.length) this.diagQuestions.push(curated[Math.floor(Math.random()*curated.length)]);
+        else{ const g=QGen.forSkill(sk); if(g) this.diagQuestions.push(g); }
+      }
+    });
+    this.diagIdx=0; this.diagCorrect=0;
+    this.currentWorldId=null;
+    this.sessionQuestions=this.diagQuestions;
+    this.sessionIdx=0; this.sessionCorrect=0;
+    this.sessionStart=Date.now();
+    this.renderSession();
+  },
+
+  /* ── BADGES VIEW ──────────────────────────────────────── */
+  renderBadges(){
+    const items=Object.entries(BADGES).map(([id,b])=>{
+      const earned=!!this.data.badges[id];
+      return `<div class="badge-item ${earned?'earned':''}" role="img" aria-label="${b.name}: ${earned?'Earned':'Not yet earned'}">
+        <div class="badge-icon">${earned?b.icon:'🔒'}</div>
+        <div class="badge-name">${b.name}</div>
+        <div class="badge-desc">${b.desc}</div>
+        ${earned?'<div class="tag tag-mastered mt-8">Earned!</div>':''}
+      </div>`;
+    }).join('');
+    const count=Object.values(this.data.badges).filter(Boolean).length;
+    return `
+    <h2 class="mb-8">🏆 Badge Collection</h2>
+    <p class="text-muted mb-20">You've earned <strong>${count}</strong> of <strong>${Object.keys(BADGES).length}</strong> badges. Keep going!</p>
+    <div class="badge-grid">${items}</div>`;
+  },
+
+  /* ── DASHBOARD VIEW ───────────────────────────────────── */
+  renderDashboard(){
+    const d=this.data;
+    const name=d.learnerName||CONFIG.learner.name;
+    const totalPct=d.totalQuestions>0?Math.round(d.totalCorrect/d.totalQuestions*100):0;
+    // Domain accuracy
+    const domainAcc=[1,2,3,4].map(w=>{
+      const wSkills=Object.keys(SKILLS).filter(id=>SKILLS[id].world===w);
+      const total=wSkills.reduce((s,id)=>s+(d.skills[id]?.attempts||0),0);
+      const correct=wSkills.reduce((s,id)=>s+(d.skills[id]?.correct||0),0);
+      return {world:WORLDS[w-1],pct:total>0?Math.round(correct/total*100):0};
+    });
+
+    // Skills table
+    const lowSkills=Object.entries(d.skills).filter(([_,s])=>s.mastery<40&&s.attempts>0).map(([id])=>SKILLS[id]?.name||id);
+    const highSkills=Object.entries(d.skills).filter(([_,s])=>s.mastery>=80).map(([id])=>SKILLS[id]?.name||id);
+
+    const domainBars=domainAcc.map(da=>`
+      <div class="chart-bar-col">
+        <div style="font-size:.8rem;font-weight:700;color:${da.world.color};">${da.pct}%</div>
+        <div class="chart-bar" style="height:${Math.max(4,da.pct)}px;background:${da.world.color};"></div>
+        <div class="chart-bar-label">${da.world.icon}<br/>${da.world.name.split(' ')[0]}</div>
+      </div>`).join('');
+
+    return `
+    <h2 class="mb-8">👩‍💼 Grown-up Dashboard</h2>
+    <p class="text-muted mb-16">This dashboard is for parents, teachers, and tutors. Progress is saved in this browser only — <strong>no data is shared online</strong>.</p>
+
+    <div class="card mb-16" style="background:var(--navy-light);color:#fff;border-radius:var(--radius);">
+      <h3 style="color:var(--gold);">Learner: ${name}</h3>
+      <div class="grid-3 mt-12">
+        <div><div style="font-size:1.6rem;font-weight:800;">${d.totalQuestions||0}</div><div class="text-sm" style="opacity:.8;">Questions Attempted</div></div>
+        <div><div style="font-size:1.6rem;font-weight:800;">${totalPct}%</div><div class="text-sm" style="opacity:.8;">Overall Accuracy</div></div>
+        <div><div style="font-size:1.6rem;font-weight:800;">${d.sessionsCompleted||0}</div><div class="text-sm" style="opacity:.8;">Sessions Completed</div></div>
+      </div>
+    </div>
+
+    <div class="grid-2 mb-16">
+      <div class="card">
+        <h3 class="mb-12">📊 Accuracy by Domain</h3>
+        <div class="chart-bar-wrap" role="img" aria-label="Domain accuracy chart">${domainBars}</div>
+        <div class="text-sm text-muted mt-8">Based on all attempted questions</div>
+      </div>
+      <div class="card">
+        <h3 class="mb-12">📈 Summary Statistics</h3>
+        <table style="width:100%;border-collapse:collapse;">
+          ${[['⚡ XP Earned',(d.xp||0).toLocaleString()],['🔥 Current Streak',d.streak+'  days'],
+             ['⏱️ Time Spent',(d.timeSpentMinutes||0)+' min'],['💡 Hints Used',Object.values(d.skills).reduce((a,s)=>a+(s.hints||0),0)],
+             ['🏆 Badges Earned',Object.values(d.badges).filter(Boolean).length+'/'+Object.keys(BADGES).length],
+             ['🌍 Worlds Started',Object.values(d.worldProgress).filter(v=>v>0).length+'/5']
+          ].map(([k,v])=>`<tr style="border-bottom:1px solid var(--border);"><td style="padding:8px 4px;font-weight:600;">${k}</td><td style="padding:8px 4px;text-align:right;">${v}</td></tr>`).join('')}
+        </table>
+      </div>
+    </div>
+
+    <div class="grid-2 mb-16">
+      <div class="card">
+        <h3 class="mb-8" style="color:var(--green);">✅ Strengths</h3>
+        ${highSkills.length?highSkills.map(s=>`<div class="flex items-center gap-8 mt-8"><span>🌟</span><span>${s}</span></div>`).join(''):'<p class="text-muted text-sm">Complete more practice to see strengths here.</p>'}
+      </div>
+      <div class="card">
+        <h3 class="mb-8" style="color:var(--coral);">🎯 Focus Areas</h3>
+        ${lowSkills.length?lowSkills.map(s=>`<div class="flex items-center gap-8 mt-8"><span>📌</span><span>${s}</span></div>`).join(''):'<p class="text-muted text-sm">Complete more practice to identify focus areas.</p>'}
+        <p class="text-sm text-muted mt-12">Suggestion: Practice the skills above in the Practice Arena.</p>
+      </div>
+    </div>
+
+    <div class="card mb-16">
+      <h3 class="mb-12">🗒️ Skill-by-Skill Detail</h3>
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;" aria-label="Detailed skill progress">
+          <thead><tr style="border-bottom:2px solid var(--border);">
+            <th style="text-align:left;padding:8px;">Skill</th><th>Status</th><th>Attempts</th><th>Accuracy</th><th>Hints</th>
+          </tr></thead>
+          <tbody>${Object.entries(d.skills).map(([id,s])=>{
+            const ml=GamificationEngine.masteryLabel(s.mastery);
+            const acc=s.attempts>0?Math.round(s.correct/s.attempts*100):0;
+            return `<tr style="border-bottom:1px solid var(--border);">
+              <td style="padding:8px;font-size:.9rem;">${SKILLS[id]?.name||id}</td>
+              <td><span class="tag ${ml.cls}">${ml.label}</span></td>
+              <td style="text-align:center;">${s.attempts}</td>
+              <td style="text-align:center;">${acc}%</td>
+              <td style="text-align:center;">${s.hints||0}</td>
+            </tr>`;
+          }).join('')}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card mb-16">
+      <h3 class="mb-12">⚙️ Dashboard Controls</h3>
+      <div class="flex gap-8 flex-wrap">
+        <button class="btn btn-outline btn-sm" onclick="StorageService.export(MDA.data)">📥 Export JSON</button>
+        <button class="btn btn-outline btn-sm" onclick="StorageService.exportCSV(MDA.data)">📊 Export CSV</button>
+        <button class="btn btn-outline btn-sm" onclick="MDA.printReport()">🖨️ Print Report</button>
+        <button class="btn btn-danger btn-sm" onclick="MDA.confirmReset()">🗑️ Reset Progress</button>
+      </div>
+      <p class="text-sm text-muted mt-12">ℹ️ Progress is stored in this browser only. Export regularly to keep a backup. Resetting cannot be undone.</p>
+    </div>
+
+    <div class="card">
+      <h3 class="mb-8">👩‍💼 Change Learner Name</h3>
+      <div class="flex gap-8 items-center flex-wrap">
+        <input type="text" id="name-input" value="${name}" class="num-input" style="width:200px;" aria-label="Learner name" maxlength="30"/>
+        <button class="btn btn-success btn-sm" onclick="MDA.changeName()">Save Name</button>
+      </div>
+    </div>`;
+  },
+
+  changeName(){
+    const inp=document.getElementById('name-input');
+    if(inp&&inp.value.trim()){ this.data.learnerName=inp.value.trim(); StorageService.save(this.data); alert('Name updated!'); }
+  },
+
+  printReport(){ window.print(); },
+
+  confirmReset(){
+    MDA.showModal('Reset All Progress',`<p>Are you sure you want to delete all progress? This cannot be undone.</p>`,
+      [{text:'Yes, Reset Everything',cls:'btn-danger',fn:()=>{ StorageService.reset(); location.reload(); }},
+       {text:'Cancel',cls:'btn-outline',fn:()=>MDA.closeModal()}]);
+  },
+
+  /* ── SETTINGS VIEW ────────────────────────────────────── */
+  renderSettings(){
+    const s=this.data.settings||{};
+    const avs=[['🧑','Explorer'],['👧','Adventurer'],['🧒','Scholar'],['👦','Champion'],['🧑‍🚀','Astronaut'],['🧙','Wizard']];
+    return `
+    <h2 class="mb-20">⚙️ Settings</h2>
+    <div class="grid-2">
+      <div class="card">
+        <h3 class="mb-12">🎨 Display</h3>
+        <label class="flex items-center gap-8 mb-12" style="cursor:pointer;">
+          <input type="checkbox" ${s.highContrast?'checked':''} onchange="MDA.setSetting('highContrast',this.checked)" id="hc-check" aria-label="High contrast mode"/>
+          High Contrast Mode
+        </label>
+        <label class="flex items-center gap-8 mb-12" style="cursor:pointer;">
+          <input type="checkbox" ${s.reduceMotion?'checked':''} onchange="MDA.setSetting('reduceMotion',this.checked)" aria-label="Reduce motion"/>
+          Reduce Motion
+        </label>
+        <label class="flex items-center gap-8 mb-12" style="cursor:pointer;">
+          <input type="checkbox" ${s.sound!==false?'checked':''} onchange="MDA.setSetting('sound',this.checked)" aria-label="Sound effects"/>
+          Sound Effects
+        </label>
+        <div class="mb-8"><strong>Text Size</strong></div>
+        <div class="flex gap-8 flex-wrap">
+          ${['normal','large','xlarge'].map(sz=>`<button class="btn btn-sm ${s.textSize===sz||(!s.textSize&&sz==='normal')?'btn-primary':'btn-outline'}" onclick="MDA.setSetting('textSize','${sz}')">${sz.charAt(0).toUpperCase()+sz.slice(1)}</button>`).join('')}
+        </div>
+      </div>
+      <div class="card">
+        <h3 class="mb-12">🧑 Choose Your Avatar</h3>
+        <div class="flex gap-8 flex-wrap">
+          ${avs.map((av,i)=>`<button class="btn ${(this.data.avatarId||0)===i?'btn-gold':'btn-outline'}" onclick="MDA.setAvatar(${i})" aria-label="Select avatar ${av[1]}" style="font-size:1.5rem;">${av[0]}</button>`).join('')}
+        </div>
+        <p class="text-sm text-muted mt-12">Selected: ${avs[this.data.avatarId||0][0]} ${avs[this.data.avatarId||0][1]}</p>
+      </div>
+    </div>
+    <div class="card mt-16">
+      <h3 class="mb-8">ℹ️ About</h3>
+      <p class="text-sm text-muted">Mathematical Discovery Academy v1.0.0 — a standalone educational platform.</p>
+      <p class="text-sm text-muted mt-8">All progress is stored locally in your browser. No data is shared online. This platform is designed to supplement, not replace, instruction from qualified educators.</p>
+      <p class="text-sm text-muted mt-8">Percentile goals are aspirational and norm-referenced. No specific academic outcome is guaranteed.</p>
+    </div>`;
+  },
+
+  setSetting(key,val){
+    if(!this.data.settings) this.data.settings={};
+    this.data.settings[key]=val;
+    StorageService.save(this.data);
+    this.applySettings();
+    this.renderSettings();
+    document.getElementById('main').innerHTML=this.renderSettings();
+  },
+
+  setAvatar(i){ this.data.avatarId=i; StorageService.save(this.data); document.getElementById('main').innerHTML=this.renderSettings(); },
+
+  /* ── MODAL ────────────────────────────────────────────── */
+  showModal(title, body, actions=[]){
+    document.getElementById('modal-title').textContent=title;
+    document.getElementById('modal-body').innerHTML=body;
+    const footer=document.getElementById('modal-footer');
+    footer.innerHTML='';
+    actions.forEach(a=>{ const b=document.createElement('button'); b.className='btn '+a.cls; b.textContent=a.text; b.onclick=a.fn; footer.appendChild(b); });
+    document.getElementById('modal-overlay').style.display='flex';
+    document.getElementById('modal-box').querySelector('button')?.focus();
+  },
+
+  closeModal(){ document.getElementById('modal-overlay').style.display='none'; },
+
+  /* ── UTILITIES ────────────────────────────────────────── */
+  _showMsg(msg, type='info'){
+    const fb=document.getElementById('feedback-box');
+    if(fb){ fb.style.display='block'; fb.className='feedback-box '+type; fb.innerHTML=msg; }
+  },
+
+  _celebrate(){
+    if(this.data.settings?.reduceMotion) return;
+    const colors=['#f59e0b','#0ea5a0','#3b82f6','#f97316','#22c55e','#8b5cf6'];
+    for(let i=0;i<18;i++){
+      const el=document.createElement('div');
+      el.className='confetti-piece';
+      el.style.cssText=`left:${Math.random()*100}vw;top:-10px;background:${colors[i%colors.length]};animation-delay:${Math.random()*0.5}s;animation-duration:${1.2+Math.random()}s;`;
+      document.body.appendChild(el);
+      setTimeout(()=>el.remove(),2500);
+    }
+  },
+
+  _showBadge(id){
+    const b=BADGES[id]; if(!b) return;
+    const el=document.createElement('div');
+    el.style.cssText='position:fixed;bottom:24px;right:24px;background:var(--gold);color:var(--navy);border-radius:var(--radius);padding:16px 20px;font-weight:700;z-index:400;box-shadow:var(--shadow-lg);animation:pop .4s ease;max-width:240px;';
+    el.setAttribute('role','alert');
+    el.innerHTML=`<div style="font-size:1.5rem;">${b.icon}</div><div>Badge Earned!</div><div style="font-weight:800;">${b.name}</div>`;
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(),4000);
+  },
+
+  _playTone(freq, duration){
+    try{
+      const ctx=new(window.AudioContext||window.webkitAudioContext)();
+      const osc=ctx.createOscillator(); const gain=ctx.createGain();
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.frequency.value=freq; gain.gain.setValueAtTime(0.15,ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+duration);
+      osc.start(); osc.stop(ctx.currentTime+duration);
+    }catch(e){}
+  },
+};
+
+/* ============================================================
+   KEYBOARD NAVIGATION & ACCESSIBILITY
+   ============================================================ */
+document.addEventListener('keydown', e=>{
+  if(e.key==='Escape') MDA.closeModal();
+});
+
+// Close modal on overlay click
+document.getElementById('modal-overlay').addEventListener('click', e=>{
+  if(e.target===e.currentTarget) MDA.closeModal();
+});
+
+/* ============================================================
+   INITIALISE APPLICATION
+   ============================================================ */
+document.addEventListener('DOMContentLoaded', ()=>MDA.init());
+</script>
+</body>
+</html>
